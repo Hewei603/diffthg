@@ -38,7 +38,7 @@ B2_SHG = jnp.array([16.6e-27, 16.6e-27, 87.3e-27])
 DB1_SFG = jnp.array([0.0, (1.647 - 1.581) / C_LIGHT, (1.666 - 1.581) / C_LIGHT])
 B2_SFG = jnp.array([17.8e-27, 88.5e-27, 141.6e-27])
 L1, L2 = 0.01, 0.005
-A_PUMP = 2.5e7          # ~340 MW/cm2 at 1064: eta_SHG 41%, eta_THG 12.4%
+A_PUMP = 2.5e7    # ~533 MW/cm2 at 1064 (I = 2 n eps0 c |A|^2, n = 1.605): eta_SHG 41%, eta_THG 12.4%
 
 
 def _cw(a_pump=A_PUMP, dk1=0.0, dk2=0.0, **kw):
@@ -63,7 +63,13 @@ def test_degenerate_pair_stays_symmetric():
 
 def test_photon_invariant_cw():
     """N_1064 + 2 N_532 + 3 N_355 (local indices) conserved end to end,
-    including the index-adapting interface.  Sentinel: real conversion."""
+    including the index-adapting interface.  Sentinel: real conversion.
+
+    Note (2026-08-08 review): with omegas = (w, 2w, 3w) exact, this (1,2,3)
+    invariant is algebraically total energy / omega_1 -- the unique
+    end-to-end-conserved photon combination for THG.  The independent
+    photon-counting (Manley-Rowe) content therefore lives in the stage-wise
+    test_sfg_stage_manley_rowe below plus the pair-symmetry test above."""
     y_shg, y_sfg = _cw()
     inv0 = float(NS_SHG[0] * A_PUMP**2 / OM1)
     invf = float(cascade_photon_invariant(y_sfg[0], y_sfg[1], y_sfg[2],
@@ -111,6 +117,59 @@ def test_zero_sfg_coupling_passthrough():
     p_532_out = float(jnp.sum(jnp.abs(y_sfg[1]) ** 2))
     assert abs(p_res_out - p_res_in) / p_res_in < 1e-12
     assert abs(p_532_out - p_532_in) / p_532_in < 1e-12
+
+
+def test_sfg_stage_manley_rowe():
+    """Stage-wise Manley-Rowe across the SFG crystal -- the check that is NOT
+    implied by energy conservation (unlike the end-to-end (1,2,3) invariant).
+
+    Reconstruct the SFG-stage inputs from y_shg, then with N(a,n,om) = n|a|^2/om
+    assert dN_1064 = dN_532 = -dN_355 across the stage.  Kills energy-conserving
+    photon-miscounting mutants (e.g. permuted kappa frequencies) that pass both
+    conservation tests.  Healthy residuals measured 2026-08-08: ~1e-14."""
+    y_shg, y_sfg = _cw()
+    s_1064 = jnp.sqrt(NS_SHG[0] / NS_SFG[0])
+    s_532 = jnp.sqrt(NS_SHG[2] / NS_SFG[1])
+    a_res = jnp.sqrt(2.0) * y_shg[0] * s_1064
+    a_532 = y_shg[2] * s_532
+    n_in = jnp.array([float(NS_SFG[0] * jnp.abs(a_res) ** 2 / OMEGAS[0]),
+                      float(NS_SFG[1] * jnp.abs(a_532) ** 2 / OMEGAS[1]),
+                      0.0])
+    n_out = NS_SFG * jnp.abs(y_sfg) ** 2 / OMEGAS
+    dn = n_out - n_in
+    scale = float(dn[2])
+    assert scale > 0.0                       # sentinel: 355 photons created
+    assert abs(float(dn[0] - dn[1])) / scale < 1e-12
+    assert abs(float(dn[0] + dn[2])) / scale < 1e-12
+
+
+def test_dk2_selectivity():
+    """dk2 detunes ONLY the SFG stage and is not interchangeable with dk1.
+
+    Guards against the copy-paste mutant that wires dk1 into the SFG stage of
+    both cascade functions -- which survives the rest of the suite because the
+    conservation tests hold for any dk and the ns-limit test compares the two
+    mutated functions against each other (2026-08-08 mutation audit).
+    Measured: eta drops 4281x at the dk2 sinc null; dk1 at the same detune
+    gives a 2x different 355 output."""
+    from diffthg.constants import TWO_PI
+
+    y_shg_ref, y_sfg_ref = _cw()
+    y_shg_det, y_sfg_det = _cw(dk2=TWO_PI / L2)
+    n1, n3 = float(NS_SHG[0]), float(NS_SFG[2])
+    eta_ref = float(thg_efficiency_cw(A_PUMP, y_sfg_ref, n1, n3))
+    eta_det = float(thg_efficiency_cw(A_PUMP, y_sfg_det, n1, n3))
+    assert eta_det < eta_ref / 100.0, "dk2 sinc null did not suppress the 355"
+    # dk2 must not touch stage 1 (bitwise: identical inputs, identical ops)
+    assert float(jnp.max(jnp.abs(y_shg_det - y_shg_ref))) == 0.0
+    # the same detune on dk1 must NOT reproduce the dk2-detuned output
+    _, y_sfg_d1 = _cw(dk1=TWO_PI / L2)
+    a_det = float(jnp.abs(y_sfg_det[2]))
+    a_d1 = float(jnp.abs(y_sfg_d1[2]))
+    assert abs(a_d1 - a_det) > 0.25 * max(a_d1, a_det), (
+        f"dk1 and dk2 detuning produced indistinguishable 355 outputs "
+        f"({a_d1:.3e} vs {a_det:.3e})"
+    )
 
 
 # ------------------------------------------------------ frame consistency ----
@@ -189,5 +248,9 @@ def test_gradient_full_cascade(wrt, x0, h):
 
     g_ad = float(jax.grad(f)(x0))
     g_fd = (float(f(x0 + h)) - float(f(x0 - h))) / (2.0 * h)
+    # Non-vacuity guard (2026-08-08 review): a design variable that silently
+    # drops out of the computation gives AD = FD = 0 and would pass the
+    # relative check vacuously.
+    assert abs(g_fd) > 0.0, f"{wrt} has dropped out of the computation (FD grad exactly 0)"
     rel = abs(g_ad - g_fd) / max(abs(g_fd), 1e-300)
     assert rel < 1e-6, f"grad wrt {wrt}: AD {g_ad:.10e} vs FD {g_fd:.10e}, rel {rel:.2e}"

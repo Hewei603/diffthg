@@ -46,7 +46,10 @@ the combination
 
 is conserved through both stages and the interface (each 532 photon carries
 two pump photons, each 355 photon three; N ∝ I/omega is continuous at the
-interface).
+interface).  Note: with omegas exactly (w, 2w, 3w) this combination equals
+total energy / omega_1 -- it is the unique conserved photon combination for
+THG, so tests that need photon-vs-energy discrimination must use stage-wise
+Manley-Rowe checks instead (see test_cascade.py).
 """
 
 import jax.numpy as jnp
