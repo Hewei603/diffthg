@@ -1,40 +1,56 @@
-"""B 档求解器：平面波-短脉冲三波混频，Strang 分步傅里叶。
+"""Tier-B solver: plane-wave short-pulse three-wave mixing, Strang split-step Fourier.
 
-连续模型（CLAUDE.md 约定，载波 E_j = A_j exp(i(k_j z - omega_j t)) + c.c.）：
+Continuous model (conventions per CLAUDE.md, carrier E_j = A_j exp(i(k_j z - w_j t)) + c.c.):
 
-    dA_j/dz = [线性色散] + [非线性耦合（与 A 档 pw_cw 相同）]
+    dA_j/dz = [linear dispersion] + [nonlinear coupling (same as tier-A pw_cw)]
 
-线性部分推导（铁律三：先方程后实现）——
-k_j 在载波处展开：k_j(omega_j + W) = k_j + beta1_j W + (beta2_j/2) W^2，
-其中 beta1 = 1/v_g = n_g/c [s/m]，beta2 = GDD [s^2/m]。
-物理频率分量的时间依赖为 e^{-i W t}，随 z 获得相位
+Linear part, derived before implementing (iron rule 3) --
+Expand k_j around the carrier: k_j(w_j + W) = k_j + beta1_j W + (beta2_j/2) W^2,
+with beta1 = 1/v_g = n_g/c [s/m] and beta2 = GDD [s^2/m].
+A physical frequency component has time dependence e^{-i W t} and accumulates phase
 
-    exp( i (dbeta1_j W + (beta2_j/2) W^2) z )        （移动坐标系，
-    dbeta1_j = beta1_j - beta1_ref，t 为随参考群速走的本地时间）
+    exp( i (dbeta1_j W + (beta2_j/2) W^2) z )        (co-moving frame,
+    dbeta1_j = beta1_j - beta1_ref; t is local time in the reference frame)
 
-FFT 索引映射（本模块唯一的符号陷阱，写死在这里）——
-jnp.fft.fft 的第 k 个分量时间依赖为 e^{+i Wk t}（Wk = 2*pi*fftfreq(Nt, dt)），
-即对应物理频率 W = -Wk。代入上式，对 fft 谱第 k 个分量应乘：
+FFT index mapping (the single sign trap of this module, pinned here) --
+Component k of jnp.fft.fft has time dependence e^{+i Wk t} with
+Wk = 2*pi*fftfreq(Nt, dt), i.e. it represents physical frequency W = -Wk.
+Substituting, the factor applied to fft component k must be
 
     H_j(Wk) = exp( i ( -dbeta1_j * Wk + (beta2_j/2) * Wk^2 ) * dz )
 
-（beta2 项为 W 的偶次幂，不受映射符号影响；dbeta1 项必须取负。）
-该映射由解析测试仲裁：纯 GVM 传播必须把脉冲峰移到 t = +dbeta1*L
-（群速更慢 -> 迟到 -> 正 t 方向），复数逐点对照精确平移解。
+(The beta2 term is even in W and unaffected by the mapping; the dbeta1 term
+must be negated.)  The mapping is arbitrated by analytic tests: pure-GVM
+propagation must shift the pulse peak to t = +dbeta1*L (slower group velocity
+-> arrives later -> positive t), compared pointwise in the complex field
+against the exact translation; the complex GDD closed form pins the chirp sign.
 
-离散化（Strang 二阶分步，dz = L/nz，z_m = m*dz）：
+Discretization (2nd-order Strang splitting, dz = L/nz, z_m = m*dz):
 
-    y = (A1, A2, A3)(t)          # 形状 (3, Nt)
-    y <- Lin(dz/2) y             # 频域乘 H_j(dz/2)
-    y <- NL_RK4(z_m, dz) y       # 逐时间点三波 RK4，z 各级取 z_m, z_m+dz/2, z_m+dz
-                                 #（与 pw_cw 完全同一右端 _rhs，含 exp(+-i Dk z)）
+    y = (A1, A2, A3)(t)          # shape (3, Nt)
+    y <- Lin(dz/2) y             # multiply fft spectrum by H_j(dz/2)
+    y <- NL_RK4(z_m, dz) y       # per-time-sample three-wave RK4, z stages at
+                                 # z_m, z_m+dz/2, z_m+dz (identical rhs to pw_cw,
+                                 # including the exp(+-i Dk z) phases)
     y <- Lin(dz/2) y
 
-z 循环 jax.lax.scan，步函数包 jax.checkpoint（反向传播内存 O(1) 段存储，
-路线图坑 6）。全程可微（对 a0, L, delta_k, kap, dbeta1, beta2, tau 等）。
+The z loop is jax.lax.scan with the step wrapped in jax.checkpoint (reverse
+pass rematerializes per-step internals instead of storing them; roadmap
+pitfall 6).  Fully differentiable w.r.t. a0, L, delta_k, kap, dbeta1, beta2, tau.
 
-守恒律（测试用）：Lin 为逐场酉算符（|H|=1，Parseval 保 ∫|A_j|^2 dt），
-NL 逐时间点守 Manley-Rowe，故时间积分的光子流/能量代理守恒与 A 档同级。
+Conservation (used by tests): Lin is unitary per field (|H| = 1, Parseval
+preserves the time-integrated |A_j|^2), the NL step conserves Manley-Rowe per
+time sample, so time-integrated photon-flux/energy proxies are conserved at
+the same level as tier A.
+
+Usage caveats (documented, not runtime-checked; both are the caller's
+responsibility because runtime guards do not compose with jit):
+- Periodic time boundary: the linear step is a circular convolution.  Choose
+  the window so that GVM walkoff (max|dbeta1|*L) plus dispersive broadening
+  stays well inside it; energy reaching the window edge wraps around silently.
+- Fast Dk oscillation: the RK4 nonlinear step samples exp(+-i Dk z) at three
+  points per dz, so keep |Dk|*dz well below 1 (empirically |Dk|*dz = 0.2 gives
+  ~1e-4 relative accuracy at nz=100; the convergence test tracks this regime).
 """
 
 import jax
@@ -44,19 +60,19 @@ from .pw_cw import _rhs
 
 
 def solve_three_wave_pulse(a0, L, delta_k, kap, dbeta1, beta2, dt, nz=200):
-    """积分脉冲三波混频从 z=0 到 z=L（移动坐标系）。
+    """Integrate pulsed three-wave mixing from z=0 to z=L (co-moving frame).
 
-    a0: (3, Nt) complex 输入包络 [V/m]（时间网格间距 dt [s]）
-    L [m]; delta_k [1/m]; kap: (3,) 见 pw_cw.kappas
-    dbeta1: (3,) beta1_j - beta1_ref [s/m]； beta2: (3,) [s^2/m]
-    返回 (3, Nt) complex 输出包络。
+    a0: (3, Nt) complex input envelopes [V/m] on a time grid with spacing dt [s]
+    L [m]; delta_k [1/m]; kap: (3,) from pw_cw.kappas
+    dbeta1: (3,) beta1_j - beta1_ref [s/m]; beta2: (3,) [s^2/m]
+    Returns (3, Nt) complex output envelopes.
     """
     a0 = jnp.asarray(a0, dtype=jnp.complex128)
     nt = a0.shape[-1]
     dz = L / nz
 
     wk = 2.0 * jnp.pi * jnp.fft.fftfreq(nt, dt)          # (Nt,)
-    # H_j(Wk) 半步相位（推导见模块 docstring；dbeta1 取负，beta2 不变）
+    # Half-step phase H_j(Wk); dbeta1 negated, beta2 unchanged (see docstring).
     phase_half = (-jnp.asarray(dbeta1)[:, None] * wk[None, :]
                   + 0.5 * jnp.asarray(beta2)[:, None] * wk[None, :] ** 2) * (0.5 * dz)
     h_half = jnp.exp(1j * phase_half)                     # (3, Nt)
@@ -67,7 +83,7 @@ def solve_three_wave_pulse(a0, L, delta_k, kap, dbeta1, beta2, dt, nz=200):
     def step(y, m):
         z = m * dz
         y = lin_half(y)
-        # 逐时间点 RK4（_rhs 元素级运算，(3, Nt) 直接向量化）
+        # Per-time-sample RK4; _rhs is elementwise, so (3, Nt) vectorizes as-is.
         k1 = _rhs(z, y, kap, delta_k)
         k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
         k3 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k2, kap, delta_k)
@@ -80,25 +96,25 @@ def solve_three_wave_pulse(a0, L, delta_k, kap, dbeta1, beta2, dt, nz=200):
     return y_final
 
 
-# ------------------------------------------------------------- 工具函数 ----
+# ---------------------------------------------------------------- helpers ----
 
 def time_grid(nt, t_window):
-    """对称时间网格：nt 点覆盖 t_window [s]，返回 (t, dt)。"""
+    """Symmetric time grid: nt samples spanning t_window [s]; returns (t, dt)."""
     dt = t_window / nt
     t = (jnp.arange(nt) - nt // 2) * dt
     return t, dt
 
 
 def gaussian_pulse(t, t_fwhm, peak_amp=1.0):
-    """强度 FWHM 为 t_fwhm 的高斯包络：|A|^2 ∝ exp(-4 ln2 t^2/t_fwhm^2)。"""
+    """Gaussian envelope with intensity FWHM t_fwhm: |A|^2 ∝ exp(-4 ln2 t^2/t_fwhm^2)."""
     return peak_amp * jnp.exp(-2.0 * jnp.log(2.0) * (t / t_fwhm) ** 2) + 0j
 
 
 def apply_delay(a_t, tau, dt):
-    """精确延迟 tau [s]（频域相乘，对 tau 可微）：A(t) -> A(t - tau)。
+    """Exact delay by tau [s] (spectral phase, differentiable in tau): A(t) -> A(t - tau).
 
-    fft 第 k 分量 e^{+i Wk t}：A(t-tau) = sum Ã_k e^{i Wk (t-tau)}
-    -> fft 谱乘 exp(-i Wk tau)。
+    fft component k carries e^{+i Wk t}: A(t-tau) = sum Ã_k e^{i Wk (t-tau)}
+    -> multiply the fft spectrum by exp(-i Wk tau).  Circular (see module caveats).
     """
     nt = a_t.shape[-1]
     wk = 2.0 * jnp.pi * jnp.fft.fftfreq(nt, dt)
@@ -106,10 +122,10 @@ def apply_delay(a_t, tau, dt):
 
 
 def pulse_photon_proxy(a_t, kap, dt):
-    """时间积分光子流代理：∫|A_j|^2 dt / kappa_j，形状 (3,)。"""
+    """Time-integrated photon-flux proxy per field: ∫|A_j|^2 dt / kappa_j, shape (3,)."""
     return jnp.sum(jnp.abs(a_t) ** 2, axis=-1) * dt / jnp.asarray(kap)
 
 
 def pulse_energy_proxy(a_t, ns, dt):
-    """时间积分能量代理：sum_j n_j ∫|A_j|^2 dt。"""
+    """Time-integrated energy proxy: sum_j n_j ∫|A_j|^2 dt."""
     return jnp.sum(jnp.asarray(ns)[:, None] * jnp.abs(a_t) ** 2) * dt

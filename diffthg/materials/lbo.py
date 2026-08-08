@@ -1,51 +1,62 @@
 """LBO (LiB3O5) material data: Sellmeier n(lambda, T), thermo-optic dn/dT.
 
-双轴晶体，主轴折射率 nx < ny < nz（对应 refractiveindex.info 的 alpha/beta/gamma）。
+Biaxial crystal, principal indices nx < ny < nz (refractiveindex.info's
+alpha/beta/gamma).
 
-实现三套 Sellmeier 系数，默认 "snlo"（已被 QMIX 读数仲裁，2026-08-07）：
+Three Sellmeier sets are implemented; default is "snlo" (arbitrated against
+SNLO QMIX readings, 2026-08-07):
 
-  ★ "snlo" —— SNLO v80 内部所用的经典 Chen/Castech 系系数：
-     验证: 与 SNLO v80 QMIX RefInd 输出（293 K，validation/snlo_fixtures/
-     qmix_refind_raw.txt）在 8 个测点（1064/532/355 nm × 可用轴）上
-     逐点吻合 < 6e-7，即 SNLO 全部 6 位输出位一致 —— 本套即 oracle 同源。
-     文献出处: 该组系数广见于 Dmitriev, Gurzadyan, Nikogosyan,
-     Handbook of Nonlinear Optical Crystals (Springer), LBO 章
-     （Castech/Chen 系数据）。TODO(user): 翻手册确认页码。
-  A) "kato" —— 厂商页转载的 Kato 系数（含 λ^4 项）：
-     来源: https://www.newlightphotonics.com/Nonlinear-Optical-Crystals/LBO-Crystals
-     （原始出处 K. Kato, IEEE J. Quantum Electron. 30, 2950 (1994)，
-      用户需按 Dmitriev Handbook 交叉核对 —— TODO(user)）
-  B) "hanson_dick" —— refractiveindex.info 收录的 Hanson & Dick 色散公式：
-     来源: https://refractiveindex.info (database: main/LiB3O5/nk/Chen-{alpha,beta,gamma}.yml)
-     引文: F. Hanson, D. Dick, Opt. Lett. 16, 205-207 (1991)，
-     基于 C. Chen et al., J. Opt. Soc. Am. B 6, 616-621 (1989) 的实验数据。
-     标称有效范围 0.2894–1.064 um（1064 nm 恰在边界上）。
+  * "snlo" -- the classic Chen/Castech-family coefficients used internally
+     by SNLO v80:
+     Verification: matches SNLO v80 QMIX RefInd output (293 K,
+     validation/snlo_fixtures/qmix_refind_raw.txt) at all 8 measured points
+     (1064/532/355 nm x available axes) to < 6e-7, i.e. every printed SNLO
+     digit -- this set is oracle-identical.
+     Literature: these coefficients appear widely as the Castech/Chen data,
+     e.g. in Dmitriev, Gurzadyan, Nikogosyan, Handbook of Nonlinear Optical
+     Crystals (Springer), LBO chapter.  TODO(user): confirm the page number.
+  A) "kato" -- Kato coefficients as reproduced on the vendor page (includes
+     lambda^4 terms):
+     Source: https://www.newlightphotonics.com/Nonlinear-Optical-Crystals/LBO-Crystals
+     (original: K. Kato, IEEE J. Quantum Electron. 30, 2950 (1994);
+      cross-check against the Dmitriev handbook -- TODO(user))
+  B) "hanson_dick" -- the dispersion formula hosted on refractiveindex.info:
+     Source: https://refractiveindex.info (database: main/LiB3O5/nk/Chen-{alpha,beta,gamma}.yml)
+     Citation: F. Hanson, D. Dick, Opt. Lett. 16, 205-207 (1991), based on
+     experimental data of C. Chen et al., J. Opt. Soc. Am. B 6, 616-621 (1989).
+     Nominal validity 0.2894-1.064 um (1064 nm sits exactly on the edge).
 
-热光系数 dn/dT（单位 1/K，公式内 λ 为 um）：
-  来源: https://www.newlightphotonics.com/Nonlinear-Optical-Crystals/LBO-Crystals
-  （原始出处为 K. Kato, IEEE JQE 30, 2950 (1994) 的线性拟合）
+Measured deviations (2026-08-07): "kato" differs from the SNLO readings by
+~3e-4, "hanson_dick" by up to ~1.6e-3.  Distinct literature fits genuinely
+disagree at the 1e-3 level -- which is why the oracle arbitration was required.
+
+Thermo-optic coefficients dn/dT (unit 1/K, lambda in um inside the formulas):
+  Source: https://www.newlightphotonics.com/Nonlinear-Optical-Crystals/LBO-Crystals
+  (linear fits originally from K. Kato, IEEE JQE 30, 2950 (1994))
   dnx/dT = (-3.76*lam + 2.30) * 1e-6
   dny/dT = ( 6.01*lam - 19.40) * 1e-6
   dnz/dT = ( 1.50*lam - 9.70) * 1e-6
-  验证（2026-08-07）: 与 SNLO v80 QMIX 输出的 dn/dT 在 6 个测点
-  （1064/532/355 nm × 可用轴）全部吻合到 SNLO 的 5 位输出精度，
-  含 dnx/dT(532nm) = +2.9968e-7（正值为真实行为，非笔误）。
-  参考温度取室温 T_REF = 293.15 K (20 °C)。
+  Verification (2026-08-07): matches the dn/dT printed by SNLO v80 QMIX at
+  all 6 measured points (1064/532/355 nm x available axes) to every printed
+  digit, including dnx/dT(532 nm) = +2.9968e-7 -- the positive value is real
+  behavior, not a typo.
+  Reference temperature: room temperature, T_REF = 293.15 K (20 C).
 
-非线性系数（备注用，求解器直接以 d_eff 为输入参数）：
-  来源: 同厂商页。d31 = 1.05 ± 0.09 pm/V, d32 = -0.98 ± 0.09 pm/V, d33 = 0.05 pm/V。
-  XY 平面 Type I (ooe): d_eff = d32 * cos(phi)。
-  注意不同文献 d31/d32 的赋值与符号约定不一致 —— 验证用例的 d_eff 一律以
-  SNLO QMIX 读数为准（铁律二）。TODO(user): QMIX 读数。
+Nonlinear coefficients (informational; the solvers take d_eff as an input):
+  Source: same vendor page.  d31 = 1.05 +/- 0.09 pm/V, d32 = -0.98 +/- 0.09 pm/V,
+  d33 = 0.05 pm/V.  XY-plane Type I (ooe): d_eff = d32 * cos(phi).
+  Assignments and signs of d31/d32 differ between references -- validation
+  cases always use the SNLO QMIX d_eff readout (iron rule 2).
 """
 
 import jax.numpy as jnp
 
-# 参考温度 [K]：Sellmeier 系数的标称温度（室温）。
-# SNLO QMIX 在 293 K 的输出与 "snlo" 系数直接吻合（未见额外温度修正项）。
+# Reference temperature [K] of the Sellmeier coefficients (room temperature).
+# SNLO QMIX output at 293 K matches the "snlo" set directly (no extra
+# temperature correction observed).
 T_REF = 293.15
 
-# --- ★) SNLO v80 同源系数（Chen/Castech 系），lambda 单位 um --------------------
+# --- *) SNLO-identical set (Chen/Castech family), lambda in um ---------------
 # n^2 = a + b/(lam^2 - c) - d*lam^2
 _SNLO = {
     "x": (2.4542, 0.01125, 0.01135, 0.01388),
@@ -53,7 +64,7 @@ _SNLO = {
     "z": (2.5865, 0.01310, 0.01223, 0.01861),
 }
 
-# --- A) Kato 系（厂商页转载），lambda 单位 um ---------------------------------
+# --- A) Kato family (vendor page), lambda in um ------------------------------
 # nx^2 = 2.454140 + 0.011249/(lam^2 - 0.011350) - 0.014591 lam^2 - 6.60e-5 lam^4
 # ny^2 = 2.539070 + 0.012711/(lam^2 - 0.012523) - 0.018540 lam^2 + 2.00e-4 lam^4
 # nz^2 = 2.586179 + 0.013099/(lam^2 - 0.011893) - 0.017968 lam^2 - 2.26e-4 lam^4
@@ -63,7 +74,7 @@ _KATO = {
     "z": (2.586179, 0.013099, 0.011893, -0.017968, -2.26e-4),
 }
 
-# --- B) Hanson & Dick 1991（refractiveindex.info formula 4），lambda 单位 um --
+# --- B) Hanson & Dick 1991 (refractiveindex.info formula 4), lambda in um ----
 # n^2 = c1 + c2/(lam^2 - c3) + c4 * lam^2
 _HANSON_DICK = {
     "x": (2.45768, 0.0098877, 0.026095, -0.013847),
@@ -71,7 +82,7 @@ _HANSON_DICK = {
     "z": (2.58488, 0.012737, 0.021414, -0.016293),
 }
 
-# --- 热光系数（线性模型 dn/dT，lambda 单位 um，返回 1/K）----------------------
+# --- Thermo-optic (linear model dn/dT, lambda in um, returns 1/K) ------------
 _DNDT = {
     "x": (-3.76, 2.30),
     "y": (6.01, -19.40),
@@ -98,7 +109,7 @@ def _n_sq_hanson_dick(lam_um, axis):
 
 
 def dn_dT(wavelength, axis):
-    """Thermo-optic coefficient dn/dT [1/K]. wavelength in SI [m]."""
+    """Thermo-optic coefficient dn/dT [1/K].  wavelength in SI [m]."""
     lam_um = wavelength * 1e6
     p, q = _DNDT[axis]
     return (p * lam_um + q) * 1e-6
@@ -107,9 +118,10 @@ def dn_dT(wavelength, axis):
 def n_lbo(wavelength, axis, T=T_REF, sellmeier="snlo"):
     """Principal refractive index of LBO.
 
-    wavelength: SI [m] (换算到 um 只发生在本函数内部——I/O 边界)。
-    axis: "x" | "y" | "z"。 T: [K]。
-    n(lambda, T) = n_sellmeier(lambda) + dn/dT(lambda) * (T - T_REF)  （线性温度修正）
+    wavelength: SI [m] (conversion to um happens only inside -- I/O boundary).
+    axis: "x" | "y" | "z".  T: [K].
+    n(lambda, T) = n_sellmeier(lambda) + dn/dT(lambda) * (T - T_REF)
+    (linear temperature correction).
     """
     lam_um = wavelength * 1e6
     if sellmeier == "snlo":
@@ -123,19 +135,21 @@ def n_lbo(wavelength, axis, T=T_REF, sellmeier="snlo"):
     return n0 + dn_dT(wavelength, axis) * (T - T_REF)
 
 
-# --- XY 面传播（本项目 Type I 相位匹配所在平面，theta = 90°）------------------
-# k 方向 (cos phi, sin phi, 0)。
-# o 光偏振沿 z：n_o = nz。
-# e 光偏振在 XY 面内、垂直于 k，方向 (-sin phi, cos phi, 0)，由折射率椭球：
+# --- XY-plane propagation (Type I phase matching in this project, theta=90) --
+# k direction (cos phi, sin phi, 0).
+# o wave polarized along z: n_o = nz.
+# e wave polarized in-plane, perpendicular to k, direction (-sin phi, cos phi, 0);
+# from the index ellipsoid:
 #     1/n_e(phi)^2 = sin^2(phi)/nx^2 + cos^2(phi)/ny^2
 
 def n_o_xy(wavelength, T=T_REF, sellmeier="snlo"):
-    """XY 面传播 o 光折射率（= nz）。wavelength SI [m]，T [K]。"""
+    """o-wave index for XY-plane propagation (= nz).  wavelength SI [m], T [K]."""
     return n_lbo(wavelength, "z", T=T, sellmeier=sellmeier)
 
 
 def n_e_xy(wavelength, phi, T=T_REF, sellmeier="snlo"):
-    """XY 面传播 e 光折射率。phi [rad] 自 x 轴向 y 轴量。可微（对 phi, T, wavelength）。"""
+    """e-wave index for XY-plane propagation.  phi [rad] from x toward y.
+    Differentiable w.r.t. phi, T, wavelength."""
     nx = n_lbo(wavelength, "x", T=T, sellmeier=sellmeier)
     ny = n_lbo(wavelength, "y", T=T, sellmeier=sellmeier)
     s2 = jnp.sin(phi) ** 2

@@ -6,8 +6,9 @@ the physics (coupled-wave equations) for inverse design and tolerance analysis.
 
 import jax
 
-# 铁律四：float64 强制。Manley-Rowe 残差 (<1e-10) 和梯度校验 (<1e-6 vs 中心差分)
-# 在 float32 下会假失败/假通过。必须在任何 jax.numpy 数组创建之前生效。
+# Iron rule 4: float64 mandatory. Manley-Rowe residuals (<1e-10) and gradient
+# checks (<1e-6 vs central differences) silently pass/fail wrongly in float32.
+# Must run before any jax.numpy array is created.
 jax.config.update("jax_enable_x64", True)
 
 __version__ = "0.0.1"

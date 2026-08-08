@@ -1,7 +1,10 @@
-"""A 档求解器解析验收（第 2 步第一层的前四项 + 第四层梯度校验）。
+"""Tier-A solver analytic acceptance (first four items of gate-2 layer 1 plus
+the layer-4 gradient check).
 
-全部测试针对"求解器是否正确积分了它声称的 ODE"——不依赖 SHG 简并因子约定
-（绝对归一化 vs 教科书/SNLO 在第 2 步闸门单独锁死）。
+Every test targets "does the solver correctly integrate the ODE it claims to
+integrate" -- deliberately independent of the SHG degeneracy-factor convention
+(the absolute normalization was locked separately against SNLO at gate 2;
+see pw_cw.py docstring).
 """
 
 import math
@@ -18,13 +21,14 @@ from diffthg.solvers.pw_cw import (
     solve_three_wave,
 )
 
-# --- 公共测试参数（量级取实验典型值；具体数字仅用于积分器自检，不代表 LBO）---
+# --- shared test parameters (experimentally typical magnitudes; the exact
+# numbers only exercise the integrator, they are not LBO claims) --------------
 LAM1 = 1064e-9
 LAM2 = 532e-9
 OMEGA1 = TWO_PI * C_LIGHT / LAM1
 OMEGA2 = TWO_PI * C_LIGHT / LAM2
 OMEGA3 = OMEGA1 + OMEGA2          # 354.67 nm
-NS = jnp.array([1.60, 1.61, 1.62])  # 无量纲，仅积分器自检用
+NS = jnp.array([1.60, 1.61, 1.62])  # dimensionless, integrator self-test only
 D_EFF = 1.0e-12                    # 1 pm/V
 KAP = kappas(jnp.array([OMEGA1, OMEGA2, OMEGA3]), NS, D_EFF)
 L = 0.01                           # 10 mm
@@ -34,11 +38,12 @@ def _solve(a0, delta_k, L=L, nz=2000, kap=KAP):
     return solve_three_wave(jnp.asarray(a0, dtype=jnp.complex128), L, delta_k, kap, nz=nz)
 
 
-# ---------------------------------------------------------------- 守恒律 ----
+# ------------------------------------------------------------ conservation ----
 
 def test_manley_rowe_conservation():
-    """光子流守恒：N1+N3 与 N2+N3 沿传播不变，相对残差 <1e-10（耗尽区）。"""
-    a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])   # ~深耗尽
+    """Photon-flux conservation: N1+N3 and N2+N3 invariant along z, relative
+    residual <1e-10 (depleted regime)."""
+    a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])   # deep depletion
     af = _solve(a0, delta_k=50.0)
     n0, nf = photon_flux_proxy(a0, KAP), photon_flux_proxy(af, KAP)
     scale = float(jnp.max(n0))
@@ -46,63 +51,67 @@ def test_manley_rowe_conservation():
     r23 = abs(float((nf[1] + nf[2]) - (n0[1] + n0[2]))) / scale
     assert r13 < 1e-10, f"MR(1+3) residual {r13:.2e}"
     assert r23 < 1e-10, f"MR(2+3) residual {r23:.2e}"
-    # 确认确实发生了显著转换（测试不是在零转换下空转）
+    # sentinel: significant conversion actually happened (test not idling)
     assert float(jnp.abs(af[2])) > 0.1 * float(jnp.abs(a0[0]))
 
 
 def test_energy_conservation():
-    """总强度代理 sum n_j|A_j|^2 守恒到 ~机器精度。"""
+    """Total-intensity proxy sum n_j|A_j|^2 conserved to ~machine precision."""
     a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])
     af = _solve(a0, delta_k=50.0)
     e0, ef = float(energy_proxy(a0, NS)), float(energy_proxy(af, NS))
     assert abs(ef - e0) / e0 < 1e-12
 
 
-# ------------------------------------------------------------ 解析解对照 ----
+# ------------------------------------------------------- analytic solutions ----
 
 def test_undepleted_sinc():
-    """无耗尽极限：A3(L) = i k3 A1 A2 L e^{-i Dk L/2} sinc(Dk L / 2)。
+    """Undepleted limit: A3(L) = i k3 A1 A2 L e^{-i Dk L/2} sinc(Dk L / 2).
 
-    a0 取小使相对耗尽 ~1e-7，解析式应吻合到同量级。逐点比较复数值（非仅模）。
+    a0 small enough that relative depletion is ~1e-7; the analytic formula
+    must agree at the same level.  Complex pointwise comparison (not just the
+    magnitude), including a point near the sinc zero.
     """
     a1, a2 = 1e4 + 0j, 1e4 + 0j
-    for dkl_half in (0.0, 1.0, 2.5, math.pi):   # 含 sinc 零点附近
+    for dkl_half in (0.0, 1.0, 2.5, math.pi):   # includes near the sinc zero
         dk = 2.0 * dkl_half / L
         af = _solve(jnp.array([a1, a2, 0j]), delta_k=dk)
         x = dkl_half
         sinc = 1.0 if x == 0.0 else math.sin(x) / x
         a3_exact = 1j * float(KAP[2]) * a1 * a2 * L * jnp.exp(-1j * x) * sinc
         num, exact = complex(af[2]), complex(a3_exact)
-        denom = abs(1j * float(KAP[2]) * a1 * a2 * L)   # 尺度：sinc=1 的幅值
+        denom = abs(1j * float(KAP[2]) * a1 * a2 * L)   # scale: amplitude at sinc=1
         assert abs(num - exact) / denom < 1e-6, (
             f"DkL/2={x}: numeric {num} vs exact {exact}"
         )
 
 
 def test_tanh_full_depletion():
-    """完美相位匹配 + 等光子流：A3(z) = i a0 sqrt(k3/k1) tanh(sqrt(k1 k3) a0 z)。
+    """Perfect phase matching + equal photon flux:
+    A3(z) = i a0 sqrt(k3/k1) tanh(sqrt(k1 k3) a0 z).
 
-    条件 omega1=omega2, n1=n2, A1(0)=A2(0)=a0 实数, A3(0)=0, Dk=0。
-    该解析解是本 ODE 系统的严格解（模块 docstring 的守恒律直接给出），
-    对应教科书 SHG 场幅 ∝ tanh(z/L_NL) 的行为。
+    Conditions: omega1=omega2, n1=n2, A1(0)=A2(0)=a0 real, A3(0)=0, Dk=0.
+    This closed form is an exact solution of the implemented ODE system
+    (it follows from the conservation laws in the module docstring) and
+    corresponds to the textbook SHG tanh(z/L_NL) behavior.
     """
     ns = jnp.array([1.60, 1.60, 1.62])
     om = jnp.array([OMEGA1, OMEGA1, 2 * OMEGA1])
     kap = kappas(om, ns, D_EFF)
-    a0 = 3e7   # gamma*L ~ 1.6：tanh(1.6)=0.92，深耗尽
+    a0 = 3e7   # gamma*L ~ 1.6: tanh(1.6)=0.92, deep depletion
     af = solve_three_wave(jnp.array([a0 + 0j, a0 + 0j, 0j]), L, 0.0, kap, nz=4000)
     k1, k3 = float(kap[0]), float(kap[2])
     gamma = math.sqrt(k1 * k3) * a0
     a3_exact = 1j * a0 * math.sqrt(k3 / k1) * math.tanh(gamma * L)
-    assert gamma * L > 1.0   # 确认进入深耗尽区（tanh 明显偏离线性）
+    assert gamma * L > 1.0   # sentinel: deep-depletion regime reached
     err = abs(complex(af[2]) - complex(a3_exact)) / abs(complex(a3_exact))
     assert err < 1e-9, f"tanh solution mismatch: {err:.2e}"
 
 
-# ---------------------------------------------------------------- 收敛性 ----
+# -------------------------------------------------------------- convergence ----
 
 def test_convergence_dz():
-    """dz 减半（nz 加倍）结果变化 < 0.1%（RK4 实际应远优于此）。"""
+    """Halving dz (doubling nz) changes the result <0.1% (RK4 does far better)."""
     a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])
     c1 = _solve(a0, delta_k=200.0, nz=1000)
     c2 = _solve(a0, delta_k=200.0, nz=2000)
@@ -110,10 +119,10 @@ def test_convergence_dz():
     assert rel < 1e-3, f"dz-halving change {rel:.2e}"
 
 
-# -------------------------------------------------------- 梯度校验（autodiff）----
+# --------------------------------------------------- gradient check (autodiff) ----
 
 def _eta(delta_k, length):
-    """目标函数：|A3(L)|^2（耗尽区，梯度信息量大）。"""
+    """Objective: |A3(L)|^2 (depleted regime, gradient-rich)."""
     a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])
     af = solve_three_wave(a0, length, delta_k, KAP, nz=1000)
     return jnp.abs(af[2]) ** 2
@@ -122,12 +131,12 @@ def _eta(delta_k, length):
 @pytest.mark.parametrize(
     "wrt,x0,h",
     [
-        ("delta_k", 150.0, 1e-2),   # Dk 变化尺度 ~ pi/L ≈ 314 /m
-        ("L", L, 1e-7),             # L 变化尺度 ~ 增益长度 ~2.5 mm
+        ("delta_k", 150.0, 1e-2),   # Dk variation scale ~ pi/L = 314 /m
+        ("L", L, 1e-7),             # L variation scale ~ gain length ~2.5 mm
     ],
 )
 def test_gradient_vs_central_difference(wrt, x0, h):
-    """autodiff 梯度 vs 中心差分，相对误差 < 1e-6（第 2 步第四层标准）。"""
+    """Autodiff vs central difference, relative error <1e-6 (gate-2 layer 4)."""
     if wrt == "delta_k":
         f = lambda x: _eta(x, L)
     else:

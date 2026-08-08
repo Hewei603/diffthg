@@ -1,19 +1,22 @@
-"""A 档求解器：平面波-长脉冲（CW 极限）三波耦合 ODE，RK4 + lax.scan。
+"""Tier-A solver: plane-wave long-pulse (CW limit) three-wave ODE, RK4 + lax.scan.
 
-连续方程（CLAUDE.md 约定，omega3 = omega1 + omega2, Delta_k = k3 - k1 - k2）:
+Continuous equations (conventions per CLAUDE.md, omega3 = omega1 + omega2,
+Delta_k = k3 - k1 - k2):
 
     dA1/dz = i * kappa1 * A3 * conj(A2) * exp(+i Dk z)
     dA2/dz = i * kappa2 * A3 * conj(A1) * exp(+i Dk z)
     dA3/dz = i * kappa3 * A1 * A2      * exp(-i Dk z)
 
-    kappa_j = omega_j * d_eff / (n_j * c)     [1/(V·m) × V = 1/m 量纲：kappa_j·A 为 1/m]
+    kappa_j = omega_j * d_eff / (n_j * c)     [kappa_j * A has dimension 1/m]
 
-守恒律（本 ODE 的精确性质，validation/analytic_tests 用它验收积分器）:
-  - Manley-Rowe: d(|A1|^2)/dz / kappa1 = d(|A2|^2)/dz / kappa2 = -d(|A3|^2)/dz / kappa3
-  - 能量: d( n1|A1|^2 + n2|A2|^2 + n3|A3|^2 )/dz = 0  （因 omega3 = omega1 + omega2）
+Conservation laws (exact properties of this ODE; the analytic tests use them
+to accept the integrator):
+  - Manley-Rowe: d(|A1|^2)/dz / kappa1 = d(|A2|^2)/dz / kappa2
+                                       = -d(|A3|^2)/dz / kappa3
+  - Energy: d( n1|A1|^2 + n2|A2|^2 + n3|A3|^2 )/dz = 0   (omega3 = omega1 + omega2)
 
-离散化（铁律三：先方程后实现）。固定步长 dz = L/nz，第 m 步 z_m = m*dz，
-经典 RK4，右端函数显含 z（通过 exp(±i Dk z)）:
+Discretization (iron rule 3: equations before implementation).  Fixed step
+dz = L/nz, z_m = m*dz, classic RK4 with the z-dependent rhs (exp(+-i Dk z)):
 
     y = (A1, A2, A3)
     k1 = f(z_m,          y_m)
@@ -22,11 +25,17 @@
     k4 = f(z_m + dz,     y_m + dz k3)
     y_{m+1} = y_m + (dz/6)(k1 + 2 k2 + 2 k3 + k4)
 
-z 循环用 jax.lax.scan（jit 友好；反向传播存 carry 而非全部中间量）。
+The z loop uses jax.lax.scan (jit-friendly; reverse-mode stores carries, not
+all intermediates).
 
-注意：SHG（omega1 = omega2 简并）的简并因子约定不在本模块解决——
-本模块只实现上述非简并三波系统；简并情形的绝对归一化在第 2 步验证闸门
-用解析绝对值 + SNLO 绝对数值锁死（见 CLAUDE.md"SHG 简并因子"）。
+Note: the SHG degeneracy-factor convention (omega1 = omega2) is NOT resolved
+in this module -- it implements the nondegenerate three-wave system only.
+The absolute normalization for the degenerate case was locked against SNLO
+PW-mix-LP absolute numbers (see validation/snlo_fixtures/pwmixlp_lbo_shg1064.json):
+writing Type I SHG as red1 = red2 with I_total = I1 + I2 and
+Gamma^2 = 8 pi^2 d^2 I_total / (eps0 c n^3 lam1^2) matches SNLO with no extra
+factor of 1/2 (verified to 0.017% in the undepleted limit; saturated regime
+pending the high-power fixture points).
 """
 
 import jax
@@ -36,14 +45,15 @@ from ..constants import C_LIGHT
 
 
 def kappas(omegas, ns, d_eff):
-    """kappa_j = omega_j d_eff / (n_j c)。omegas [rad/s], ns 无量纲, d_eff [m/V]。"""
+    """kappa_j = omega_j d_eff / (n_j c).  omegas [rad/s], ns dimensionless,
+    d_eff [m/V]."""
     omegas = jnp.asarray(omegas)
     ns = jnp.asarray(ns)
     return omegas * d_eff / (ns * C_LIGHT)
 
 
 def _rhs(z, y, kap, delta_k):
-    """连续方程右端。y = (A1, A2, A3) complex。"""
+    """Right-hand side of the continuous equations.  y = (A1, A2, A3) complex."""
     a1, a2, a3 = y
     ph = jnp.exp(1j * delta_k * z)
     d1 = 1j * kap[0] * a3 * jnp.conj(a2) * ph
@@ -53,17 +63,17 @@ def _rhs(z, y, kap, delta_k):
 
 
 def solve_three_wave(a0, L, delta_k, kap, nz=2000):
-    """积分三波耦合 ODE 从 z=0 到 z=L。
+    """Integrate the three-wave ODE from z=0 to z=L.
 
-    a0: (3,) complex 初始场幅 [V/m]； L [m]； delta_k [1/m]；
-    kap: (3,) 来自 kappas()； nz: 固定步数。
-    返回 (3,) complex 的 A(L)。全程可微（对 a0, L, delta_k, kap）。
+    a0: (3,) complex input amplitudes [V/m]; L [m]; delta_k [1/m];
+    kap: (3,) from kappas(); nz: fixed step count.
+    Returns the (3,) complex A(L).  Differentiable w.r.t. a0, L, delta_k, kap.
     """
     a0 = jnp.asarray(a0, dtype=jnp.complex128)
     dz = L / nz
 
     def step(y, m):
-        # RK4 更新（方程见模块 docstring）
+        # RK4 update (equations in the module docstring)
         z = m * dz
         k1 = _rhs(z, y, kap, delta_k)
         k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
@@ -77,11 +87,11 @@ def solve_three_wave(a0, L, delta_k, kap, nz=2000):
 
 
 def photon_flux_proxy(a, kap):
-    """Manley-Rowe 用代理光子流：|A_j|^2 / kappa_j ∝ n_j |A_j|^2 / omega_j。"""
+    """Manley-Rowe proxy photon flux: |A_j|^2 / kappa_j ∝ n_j |A_j|^2 / omega_j."""
     return jnp.abs(a) ** 2 / kap
 
 
 def energy_proxy(a, ns):
-    """能量守恒用代理：sum_j n_j |A_j|^2 ∝ 总强度。"""
+    """Energy-conservation proxy: sum_j n_j |A_j|^2 ∝ total intensity."""
     ns = jnp.asarray(ns)
     return jnp.sum(ns * jnp.abs(a) ** 2)
