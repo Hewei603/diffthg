@@ -1,0 +1,61 @@
+{
+  "_meta": {
+    "source": "SNLO v80 QMIX, LBO, 293 K, raw output in qmix_phasematch_raw.txt (user-provided 2026-08-07)",
+    "units": {
+      "angles": "deg", "walkoff": "mrad", "deff": "pm/V",
+      "phase_group_velocity": "c/n (dimensionless n listed)",
+      "gdd": "fs^2/mm", "ang_tol": "mrad*cm", "temp_range": "K*cm",
+      "accpt_ang": "mrad*cm", "accpt_bw": "GHz*cm", "S_o_L2": "W"
+    },
+    "note": "wave order follows SNLO: (w1, w2, w3); mixed-acceptance stars in raw output mean value not printed by SNLO"
+  },
+  "shg_type1_xy": {
+    "process": "1064.0(o) + 1064.0(o) = 532.0(e)",
+    "theta": 90.0, "phi": 11.6,
+    "deff": 0.831,
+    "walkoff": [0.0, 0.0, 7.06],
+    "phase_index": [1.605, 1.605, 1.605],
+    "group_index": [1.626, 1.626, 1.639],
+    "gdd": [16.6, 16.6, 87.3],
+    "S_o_L2": 2.28e8,
+    "ang_tol": 4.69, "temp_range": 7.18,
+    "accpt_ang": [9.38, 9.38], "accpt_bw": [2276.97, 2276.97]
+  },
+  "shg_type2_yz": {
+    "process": "1064.0(o) + 1064.0(e) = 532.0(o)",
+    "theta": 20.5, "phi": 90.0,
+    "deff": -0.629,
+    "walkoff": [0.0, 6.08, 0.0],
+    "phase_index": [1.565, 1.592, 1.579],
+    "group_index": [1.581, 1.613, 1.608],
+    "gdd": [17.8, 15.9, 78.6],
+    "S_o_L2": 3.78e8,
+    "ang_tol": 10.99, "temp_range": 7.22,
+    "accpt_ang": [null, 10.99], "accpt_bw": [1109.96, 6916.68]
+  },
+  "sfg_type1_xy": {
+    "process": "1064.0(o) + 532.0(o) = 354.7(e)",
+    "theta": 90.0, "phi": 37.2,
+    "deff": 0.715,
+    "walkoff": [0.0, 0.0, 18.26],
+    "phase_index": [1.605, 1.622, 1.616],
+    "group_index": [1.626, 1.656, 1.690],
+    "gdd": [16.6, 89.6, 152.9],
+    "S_o_L2": 1.57e8,
+    "ang_tol": 1.20, "temp_range": 20.40,
+    "accpt_ang": [3.63, 1.80], "accpt_bw": [464.90, 873.32]
+  },
+  "sfg_type2_yz": {
+    "process": "1064.0(o) + 532.0(e) = 354.7(o)",
+    "theta": 42.2, "phi": 90.0,
+    "deff": -0.536,
+    "walkoff": [0.0, 9.30, 0.0],
+    "phase_index": [1.565, 1.613, 1.597],
+    "group_index": [1.581, 1.647, 1.666],
+    "gdd": [17.8, 88.5, 141.6],
+    "S_o_L2": 2.67e8,
+    "ang_tol": 3.54, "temp_range": 3.49,
+    "accpt_ang": [null, 3.54], "accpt_bw": [354.75, 1623.94]
+  },
+  "ncpm_shg_note": "QMIX also reports NCPM temperature 148C for SHG@1064 per vendor data; type-I ooe at theta=90,phi=0 not phase-matched at 293K (deff entries with 0.00E0 in raw output are non-phasematched or zero-deff geometries)"
+}

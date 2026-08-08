@@ -1,0 +1,56 @@
+{
+  "_what": "LBO Type I SHG 1064 -> 532 nm 的相位匹配角与 d_eff",
+  "_source": "SNLO v80, 功能 Qmix",
+  "_recorded_by": null,
+  "_recorded_on": null,
+
+  "_how_to_read": [
+    "Qmix 里选 LBO（双轴晶体，选中后 principal plane 选择器会激活）。",
+    "波长栏标题是 'Wavelengths (1 must be zero)' —— 必须留一个 0 让 SNLO 自己算，",
+    "三个都填会报 'ERROR: One wavelength must be zero.'。",
+    "所以填 red1=1064, red2=1064, blue=0，Run 之后 blue 自动变成 532。",
+    "Type 选 Mix；温度填 293（表单单位标签是 Kelvin）。",
+    "三个主平面 XY / YZ / XZ 各 Run 一次，记下哪个平面给出非零 d_eff 的 Type 1 解。",
+    "SNLO 的轴系约定是 nx < ny < nz（SNLO_help.pdf §2.2），与 lbo.py 一致。",
+    "d_eff 已含 Miller 波长标度和走离修正（help §2.2），单位 pm/V。"
+  ],
+
+  "inputs": {
+    "crystal": "LBO",
+    "red1_nm": 1064,
+    "red2_nm": 1064,
+    "blue_nm": 532,
+    "temperature": 293,
+    "temperature_unit_as_labeled_in_snlo": null,
+    "type_selector": "Mix"
+  },
+
+  "planes_tried": {
+    "_note": "每个平面 Run 一次；没有非零 d_eff 解的平面填 \"no solution\"",
+    "XY": null,
+    "YZ": null,
+    "XZ": null
+  },
+
+  "solution": {
+    "plane": null,
+    "_plane_note": "XY 平面里相位匹配角是 phi（theta 固定 90°）；XZ / YZ 平面里是 theta",
+    "polarization_set": null,
+    "theta_deg": null,
+    "phi_deg": null,
+    "d_eff_pm_per_V": null,
+    "n_red1": null,
+    "n_red2": null,
+    "n_blue": null,
+    "walkoff_mrad": {"red1": null, "red2": null, "blue": null},
+    "crystal_angular_tolerance_mrad_cm": null,
+    "accept_angle_mrad_cm": null,
+    "accept_bandwidth_nm_cm": null,
+    "accept_temperature_K_cm": null,
+    "group_velocity_index": {"red1": null, "red2": null, "blue": null},
+    "gdd_fs2_per_mm": {"red1": null, "red2": null, "blue": null},
+    "So_W_per_cm2_times_L2": null
+  },
+
+  "_units_warning": "Qmix 的接受度量都是按 1 cm 晶体长度归一的，且定义为 L*dk 从 -pi 到 +pi 的全宽（比 sinc^2 的 FWHM 宽 13%，help §2.2）。转成 FWHM 时除以 1.13。"
+}

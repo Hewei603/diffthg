@@ -13,9 +13,21 @@ from diffthg.materials.lbo import n_lbo, dn_dT
 
 WAVELENGTHS = {"1064nm": 1064e-9, "532nm": 532e-9, "355nm": 355e-9}
 
-# TODO(user): 从 SNLO QMIX（或 Dmitriev 手册）读 LBO 主轴折射率填入，
-# 格式 {"1064nm": {"x": 1.xxxx, "y": ..., "z": ...}, ...}
-HANDBOOK_N = None
+# SNLO v80 QMIX RefInd 读数 @293K（validation/snlo_fixtures/qmix_refind_raw.txt，
+# 2026-08-07 用户提供）。532nm 的 nz 缺测（三次均为 theta=0 几何）——
+# 可选补测：QMIX RefInd 532nm, theta=90, phi=0（hi 值即 nz）。
+HANDBOOK_N = {
+    "1064nm": {"x": 1.564776, "y": 1.590434, "z": 1.605344},
+    "532nm": {"x": 1.578506, "y": 1.606508},
+    "355nm": {"x": 1.597045, "y": 1.627438, "z": 1.642947},
+}
+
+# SNLO v80 QMIX 输出的 dn/dT [1/K]（同一 fixture 文件）
+SNLO_DNDT = {
+    ("1064nm", "x"): -1.7006e-6, ("1064nm", "y"): -1.3005e-5, ("1064nm", "z"): -8.1040e-6,
+    ("532nm", "x"): +2.9968e-7, ("532nm", "y"): -1.6203e-5,
+    ("355nm", "x"): +9.6520e-7, ("355nm", "y"): -1.7266e-5, ("355nm", "z"): -9.1675e-6,
+}
 
 
 @pytest.mark.parametrize("name,lam", WAVELENGTHS.items())
@@ -62,9 +74,24 @@ def test_temperature_correction_applied():
         assert abs(dn - 100.0 * float(dn_dT(lam, axis))) < 1e-12
 
 
-@pytest.mark.skipif(HANDBOOK_N is None, reason="等待用户提供 SNLO QMIX / 手册读数")
 @pytest.mark.parametrize("name", WAVELENGTHS)
 @pytest.mark.parametrize("axis", ["x", "y", "z"])
 def test_against_handbook(name, axis):
-    n = float(n_lbo(WAVELENGTHS[name], axis))
-    assert abs(n - HANDBOOK_N[name][axis]) < 5e-5  # 小数点后四位
+    """默认集（snlo）vs QMIX 读数：实际吻合 <6e-7（全部 6 位输出位）。
+
+    断言取 5e-6，比"4 位小数"验收（5e-5）严一个量级，
+    留出 SNLO 输出末位舍入的余量。
+    """
+    if axis not in HANDBOOK_N[name]:
+        pytest.skip("QMIX 该几何未测（532nm nz）")
+    n = float(n_lbo(WAVELENGTHS[name], axis, T=293.0))
+    assert abs(n - HANDBOOK_N[name][axis]) < 5e-6
+
+
+@pytest.mark.parametrize("key", sorted(SNLO_DNDT))
+def test_dndt_vs_snlo(key):
+    """dn/dT 公式 vs SNLO QMIX 输出：应吻合到 SNLO 的 5 位输出精度。"""
+    name, axis = key
+    v = float(dn_dT(WAVELENGTHS[name], axis))
+    ref = SNLO_DNDT[key]
+    assert abs(v - ref) <= 5e-10, f"dn{axis}/dT({name}): formula {v:.6e} vs SNLO {ref:.6e}"

@@ -1,0 +1,79 @@
+
+
+      1064.0(o) + 1064.0(o) =  532.0(e)
+Walkoff [mrad]   =     0.00   0.00   7.06
+Phase velocities = c/  1.605  1.605  1.605
+Group velocities = c/  1.626  1.626  1.639
+GrpDelDisp(fs^2/mm) =   16.6   16.6   87.3
+At theta,phi         = 90.0 11.6 deg.
+Deff                 =  8.31E-1  pm/V
+S_o ?L^2            =  2.28E8   Watt
+Crystal ang. tol.譒  =    4.69   mrad癱m
+Temperature range譒  =    7.18   K癱m
+Mix accpt ang譒 =     9.38    9.38 mrad癱m
+Mix accpt bw譒  =  2276.97 2276.97 GHz癱m
+
+      1064.0(e) + 1064.0(o) =  532.0(e)
+At theta,phi         = 90.0 48.5 deg.
+Deff                 =  0.00E0   pm/V
+
+
+
+
+      1064.0(o) + 1064.0(o) =  532.0(e)
+At theta,phi         = 32.3  0.0 deg.
+Deff                 =  0.00E0   pm/V
+
+
+
+      1064.0(o) + 1064.0(e) =  532.0(o)
+Walkoff [mrad]   =     0.00   6.08   0.00
+Phase velocities = c/  1.565  1.592  1.579
+Group velocities = c/  1.581  1.613  1.608
+GrpDelDisp(fs^2/mm) =   17.8   15.9   78.6
+At theta,phi         = 20.5 90.0 deg.
+Deff                 = -6.29E-1  pm/V
+S_o ?L^2            =  3.78E8   Watt
+Crystal ang. tol.譒  =   10.99   mrad癱m
+Temperature range譒  =    7.22   K癱m
+Mix accpt ang譒 = ********   10.99 mrad癱m
+Mix accpt bw譒  =  1109.96 6916.68 GHz癱m
+
+
+
+
+      1064.0(o) +  532.0(o) =  354.7(e)
+Walkoff [mrad]   =     0.00   0.00  18.26
+Phase velocities = c/  1.605  1.622  1.616
+Group velocities = c/  1.626  1.656  1.690
+GrpDelDisp(fs^2/mm) =   16.6   89.6  152.9
+At theta,phi         = 90.0 37.2 deg.
+Deff                 =  7.15E-1  pm/V
+S_o ?L^2            =  1.57E8   Watt
+Crystal ang. tol.譒  =    1.20   mrad癱m
+Temperature range譒  =   20.40   K癱m
+Mix accpt ang譒 =     3.63    1.80 mrad癱m
+Mix accpt bw譒  =   464.90  873.32 GHz癱m
+
+      1064.0(e) +  532.0(o) =  354.7(e)
+
+
+
+      1064.0(o) +  532.0(o) =  354.7(e)
+At theta,phi         = 17.6  0.0 deg.
+Deff                 =  0.00E0   pm/V
+
+
+
+      1064.0(o) +  532.0(e) =  354.7(o)
+Walkoff [mrad]   =     0.00   9.30   0.00
+Phase velocities = c/  1.565  1.613  1.597
+Group velocities = c/  1.581  1.647  1.666
+GrpDelDisp(fs^2/mm) =   17.8   88.5  141.6
+At theta,phi         = 42.2 90.0 deg.
+Deff                 = -5.36E-1  pm/V
+S_o ?L^2            =  2.67E8   Watt
+Crystal ang. tol.譒  =    3.54   mrad癱m
+Temperature range譒  =    3.49   K癱m
+Mix accpt ang譒 = ********    3.54 mrad癱m
+Mix accpt bw譒  =   354.75 1623.94 GHz癱m

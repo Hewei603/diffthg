@@ -1,0 +1,52 @@
+{
+  "_what": "LBO Type II SFG 1064 + 532 -> 355 nm 的相位匹配角与 d_eff",
+  "_source": "SNLO v80, 功能 Qmix",
+  "_recorded_by": null,
+  "_recorded_on": null,
+
+  "_how_to_read": [
+    "同 qmix_lbo_shg1064_typeI.json，波长栏同样必须留一个 0：",
+    "填 red1=1064, red2=532, blue=0，Run 之后 blue 自动变成 355。",
+    "三个主平面各 Run 一次；Qmix 每个平面最多给出 Type 1 和 Type 2 两组解，",
+    "我们要的是 Type 2（两个红波偏振正交）那一组。",
+    "如果某个平面 Type 2 的 d_eff 为 0，SNLO 不会算其余属性——那个平面就是无解。"
+  ],
+
+  "inputs": {
+    "crystal": "LBO",
+    "red1_nm": 1064,
+    "red2_nm": 532,
+    "blue_nm": 355,
+    "temperature": 293,
+    "temperature_unit_as_labeled_in_snlo": null,
+    "type_selector": "Mix"
+  },
+
+  "planes_tried": {
+    "_note": "记下每个平面 Type 2 解的 d_eff（无解填 \"no solution\"）",
+    "XY": null,
+    "YZ": null,
+    "XZ": null
+  },
+
+  "solution": {
+    "plane": null,
+    "polarization_set": null,
+    "theta_deg": null,
+    "phi_deg": null,
+    "d_eff_pm_per_V": null,
+    "n_red1": null,
+    "n_red2": null,
+    "n_blue": null,
+    "walkoff_mrad": {"red1": null, "red2": null, "blue": null},
+    "crystal_angular_tolerance_mrad_cm": null,
+    "accept_angle_mrad_cm": {"red1": null, "red2": null},
+    "accept_bandwidth_nm_cm": {"red1": null, "red2": null},
+    "accept_temperature_K_cm": null,
+    "group_velocity_index": {"red1": null, "red2": null, "blue": null},
+    "gdd_fs2_per_mm": {"red1": null, "red2": null, "blue": null},
+    "So_W_per_cm2_times_L2": null
+  },
+
+  "_cross_check": "solution.n_red1 / n_red2 / n_blue 必须落在 refind_lbo_principal_indices.json 给出的 nx..nz 区间内，且与该平面该偏振的解析式一致——这是角度读数没抄错的自检。"
+}

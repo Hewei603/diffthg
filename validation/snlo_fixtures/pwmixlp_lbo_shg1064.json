@@ -1,0 +1,119 @@
+{
+  "_what": "LBO Type I SHG 1064 -> 532 nm 效率曲线（PW-mix-LP 对标 A 档 pw_cw.py）",
+  "_source": "SNLO v80, 功能 PW-mix-LP，输出文件 C:\\SNLO\\PWMIX_LP.DAT",
+  "_recorded_by": null,
+  "_recorded_on": null,
+
+  "_how_to_run": [
+    "SNLO 主菜单点 PW-mix-LP。空表单容易填错，建议先从预置例子起步：",
+    "在主菜单窗口的按钮之外任意处点一下鼠标 -> 弹出 Examples 列表 -> 选 #22",
+    "（cw sum-frequency mixing，PW-mix-LP 例子；其他可用例子：16, 18-23, 27, 39），",
+    "参数会自动灌进表单，再逐项改成下面 inputs 里的值。",
+    "",
+    "Type I SHG 在 SNLO 里的表示法：red1 和 red2 都填 1064 nm、同一偏振，",
+    "输入功率一半给 red1 一半给 red2。这正是路线图里点名的『简并因子 1/2』陷阱所在——",
+    "SNLO 的绝对数值就是用来把它锁死的裁判，不要反过来调 SNLO 去迁就我们的代码。",
+    "",
+    "d_eff 用 qmix_lbo_shg1064_typeI.json 读到的值，不要用文献值。",
+    "Delta k 设 0（严格相位匹配）。晶体长度和光斑见 inputs。"
+  ],
+
+  "inputs": {
+    "crystal_length_mm": 10.0,
+    "d_eff_pm_per_V": null,
+    "_d_eff_note": "从 qmix_lbo_shg1064_typeI.json 抄过来",
+    "delta_k_per_mm": 0.0,
+    "red1_nm": 1064,
+    "red2_nm": 1064,
+    "blue_nm": 532,
+    "n_red1": 1.60538,
+    "n_red2": 1.60538,
+    "n_blue": 1.60538,
+    "_n_note": [
+      "三个折射率相等 = 严格相位匹配，与 delta_k = 0 自洽。",
+      "数值 1.60538 = nz(1064 nm) (lbo.py kato 系)。LBO XY 平面 Type I 里两个红波沿 z 偏振取 nz，",
+      "蓝波在平面内偏振，相位匹配的定义就是 n_blue(532) = n_red(1064)。",
+      "注意：PW-mix-LP 把折射率和 delta k 作为两个独立输入——折射率只进耦合系数和",
+      "辐照度<->场幅换算，相位失配单独由 delta k 给。所以本用例是纯求解器对标，",
+      "不依赖 Qmix 读数（d_eff 同理，见下）。"
+    ],
+    "beam_diameter_fwhm_mm": {"red1": 1.0, "red2": 1.0, "blue": 1.0},
+    "phases_at_input_rad": {"red1": 0.0, "red2": 0.0, "blue": 0.0},
+    "input_face_reflectivity": {"red1": 0.0, "red2": 0.0, "blue": 0.0},
+    "output_face_reflectivity": {"red1": 0.0, "red2": 0.0, "blue": 0.0},
+    "crystal_loss_per_mm": {"red1": 0.0, "red2": 0.0, "blue": 0.0},
+    "pulse_duration_fwhm_ns": {"red1": 0.0, "red2": 0.0, "blue": 0.0},
+    "_pulse_note": "0 = cw（help §2.8：把 pulse duration 设为 0 该束就是 cw）。cw 时 '# of time steps' 无关。",
+    "blue_input_power_W": 0.0,
+    "n_z_integration_steps": 300,
+    "_deff_is_an_input_not_a_material_claim": "Deff = 1 pm/V 是表单输入值，故意取整数，本用例只对标求解器数值，不对标 LBO 的真实非线性系数。物理用例（第 2 步第二层）再换成 Qmix 读数。",
+    "form_fields_verbatim": [
+      "Wavelengths (nm)", "Indexes of refraction", "Phases at input (rad)",
+      "Input face reflectivity", "Output face", "Crystal loss (1/mm)",
+      "Energy (J) or Power (W)", "Pulse duration (fwhm ns)", "Beam diam. (fwhm mm)",
+      "Crystal length (mm)", "Deff (pm/V)", "Delta k (1/mm)",
+      "# of z steps", "# of time steps"
+    ]
+  },
+
+  "scan": {
+    "_what": "效率 vs 输入辐照度。变量 = 每束红波的 'Energy (J) or Power (W)'（两束相等），其余固定。",
+    "_variable_label_in_snlo": "Energy (J) or Power (W)",
+    "_variable_unit": "W (因为 pulse duration = 0 -> cw)",
+    "_I_peak_formula": "峰值辐照度 I0 = 4*ln2*P_total/(pi*d^2)，d = FWHM 直径 = 1 mm。P_total = red1 + red2。",
+    "_eta_pred_source": "eta_pred = tanh^2(Gamma*L)，其中 (Gamma*L)^2 = I_total / S_o，S_o = eps0*c*lam1*lam2*n1*n2*n3/(8*pi^2*deff^2*L^2)（SNLO_help.pdf §2.2 的定义）。I_total = red1 + red2 两束的轴上辐照度之和。这是我们自己约定下的解析预测，是被检验对象，不是标准答案。SNLO 若系统性差 sqrt(2) 或 2 倍，说明简并因子 1/2 约定不一致 —— 记录下来，不许调数迁就（铁律一）。",
+    "_UNITS_TRAP": "'Energy (J) or Power (W)' 这一栏的单位由 'Pulse duration (fwhm ns)' 决定：脉宽=0 -> 该束是 cw，这栏是瓦特；脉宽!=0 -> 该束是脉冲，这栏是焦耳。脉宽忘了归零而按瓦特的量级填数，会得到 'Limit error (try lower input energy?)'（1 ns 里 100 J = 1e13 W/cm2）。实测踩过一次。",
+    "points": [
+      {"P_each_red_W": 1.0e2, "P_total_W": 2.0e2, "I0_W_per_cm2": 1.765e4, "GammaL": 0.01059, "eta_pred": 1.1208e-4,
+       "I_blue_out_W_per_cm2": 1.978, "eta_snlo": 1.1206e-4, "rel_dev_pct": 0.017, "_status": "DONE 2026-08-07"},
+      {"P_each_red_W": 1.0e3, "P_total_W": 2.0e3, "I0_W_per_cm2": 1.765e5, "GammaL": 0.03348, "eta_pred": 1.1207e-3, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 1.0e4, "P_total_W": 2.0e4, "I0_W_per_cm2": 1.765e6, "GammaL": 0.10586, "eta_pred": 1.1130e-2, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 5.0e4, "P_total_W": 1.0e5, "I0_W_per_cm2": 8.825e6, "GammaL": 0.23671, "eta_pred": 0.05402, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 1.5e5, "P_total_W": 3.0e5, "I0_W_per_cm2": 2.648e7, "GammaL": 0.41000, "eta_pred": 0.15094, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 5.0e5, "P_total_W": 1.0e6, "I0_W_per_cm2": 8.825e7, "GammaL": 0.74857, "eta_pred": 0.40238, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 1.0e6, "P_total_W": 2.0e6, "I0_W_per_cm2": 1.765e8, "GammaL": 1.05865, "eta_pred": 0.61650, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 2.0e6, "P_total_W": 4.0e6, "I0_W_per_cm2": 3.530e8, "GammaL": 1.49716, "eta_pred": 0.81840, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
+      {"P_each_red_W": 4.0e6, "P_total_W": 8.0e6, "I0_W_per_cm2": 7.060e8, "GammaL": 2.11730, "eta_pred": 0.94372, "I_blue_out_W_per_cm2": null, "eta_snlo": null}
+    ],
+    "_eta_definition": "eta_snlo = 'Out on-axis irr.' 的蓝波列 / ('In on-axis pk. irr.' 的 red1 + red2 两列之和)。约定写死在这里，别让它在代码和 fixture 之间漂移。",
+    "output_text_box_format": {
+      "_note": "PW-mix-LP 运行后左下文本框打印三行，列顺序均为 red1 / red2 / blue",
+      "line1": "In on-axis pk. irr.  (W/sq cm)",
+      "line2": "Out on-axis irr.     (W/sq cm)",
+      "line3": "S_o (W/sq cm)  —— 单值，见 _eta_pred_source 的定义"
+    }
+  },
+
+  "verified_2026_08_07": {
+    "_what": "第一个数据点（每束红波 100 W cw）同时验证了三件事，全部 <0.02%",
+    "irradiance_conversion": {"ours": 8825.0, "snlo": 8825.0, "rel_dev_pct": 0.005,
+      "_formula": "I0 = 4*ln2*P/(pi*d^2)，d = FWHM 直径"},
+    "S_o": {"ours_W_per_cm2": 1.5748e8, "snlo_W_per_cm2": 1.575e8, "rel_dev_pct": 0.019},
+    "eta": {"ours": 1.12082e-4, "snlo": 1.12063e-4, "rel_dev_pct": 0.017},
+    "energy_conservation": "红波损失 2*(8.825E3 - 8.824E3) = 2.0 W/cm2 vs 蓝波产出 1.978 W/cm2，在 4 位显示精度内一致",
+    "_conclusion": "SHG 简并因子约定与 SNLO 一致：在无耗尽极限下，把 Type I SHG 写成 red1=red2 的三波形式、I_total 取两束之和、Gamma^2 = 8*pi^2*deff^2*I_total/(eps0*c*n^3*lam1^2)，无需额外的 1/2 因子。这是路线图『最容易翻车的坑』第 1 条。注意：这只锁死了无耗尽极限，饱和区（tanh^2）的验证要靠高功率点。"
+  },
+
+  "convergence_check": {
+    "_what": "路线图第 2 步第一层第 5 条：dz 减半，结果变化 <0.1%",
+    "point_P_each_red_W": 1.0e6,
+    "eta_at_300_z_steps": null,
+    "eta_at_600_z_steps": null,
+    "relative_change": null
+  },
+
+  "single_pulse_shortcut": {
+    "_idea": [
+      "PW-mix-LP 忽略群速度，每个时间片彼此独立传播。",
+      "所以跑一次高斯脉冲输入（pulse duration 设成非 0），PWMIX_LP.DAT 里的",
+      "『辐照度 vs 时间』曲线本身就扫过了从 0 到峰值的整个输入强度范围——",
+      "一次运行 = 一整条 eta(I) 曲线，不用手动跑 8 遍。",
+      "cw 离散点仍然要跑几个作为主 fixture（干净、无歧义），脉冲这条用来加密曲线。"
+    ],
+    "dat_file_copied_to": null,
+    "_dat_note": "把 C:\\SNLO\\PWMIX_LP.DAT 复制到本目录并改名 pwmixlp_lbo_shg1064.dat，然后把文件名填进 dat_file_copied_to。列格式点 View 按钮可见，抄进 dat_columns。",
+    "dat_columns": null
+  },
+
+  "snlo_version": "v80"
+}

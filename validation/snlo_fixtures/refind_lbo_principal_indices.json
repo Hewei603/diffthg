@@ -1,0 +1,46 @@
+{
+  "_what": "LBO 主轴折射率 nx<ny<nz，用于仲裁 kato / hanson_dick 两套 Sellmeier",
+  "_source": "SNLO v80, 功能 Ref. Ind.",
+  "_recorded_by": null,
+  "_recorded_on": null,
+
+  "_how_to_read": [
+    "Ref. Ind. 输入：晶体 LBO、温度、波长、传播方向 (theta, phi)。",
+    "theta 从 z 轴量起，phi 从 x 轴朝 y 轴量起（SNLO_help.pdf §2.1）。",
+    "输出的两个折射率对应 lo / hi 两个本征偏振。沿主轴传播时它们就是主轴折射率：",
+    "  沿 Z (theta=0,  phi=0 ) -> lo=nx, hi=ny",
+    "  沿 X (theta=90, phi=0 ) -> lo=ny, hi=nz",
+    "  沿 Y (theta=90, phi=90) -> lo=nx, hi=nz",
+    "每个主轴折射率被读到两次，两次必须一致——这就是抄录错误的自检。"
+  ],
+
+  "temperature": {
+    "value": 293,
+    "unit_as_labeled_in_snlo": null,
+    "_note": "把 SNLO 表单上温度输入框的单位标签原样填进 unit_as_labeled_in_snlo（K 还是 C）。lbo.py 的 T_REF = 293.15 K。"
+  },
+
+  "readings": [
+    {"lam_nm": 1064, "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
+    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+
+    {"lam_nm": 532,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
+    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+
+    {"lam_nm": 355,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
+    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null}
+  ],
+
+  "principal_indices": {
+    "_note": "由上面 readings 汇总（每个值应有两次一致的读数），最终填进 tests/test_materials.py 的 HANDBOOK_N",
+    "1064nm": {"x": null, "y": null, "z": null},
+    "532nm":  {"x": null, "y": null, "z": null},
+    "355nm":  {"x": null, "y": null, "z": null}
+  },
+
+  "sellmeier_reference_note": null,
+  "_sellmeier_reference_note_howto": "Qmix 里选中 LBO 时，说明区会显示该晶体 Sellmeier 数据的文献出处，把那一行原样抄进 sellmeier_reference_note——这决定了我们该把哪套系数设为默认。"
+}
