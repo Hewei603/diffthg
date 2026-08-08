@@ -21,24 +21,35 @@
   },
 
   "readings": [
-    {"lam_nm": 1064, "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
-    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
-    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+    {"lam_nm": 1064, "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": 1.564776, "n_hi": 1.590434},
+    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": 1.590434, "n_hi": 1.605344},
+    {"lam_nm": 1064, "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": 1.564776, "n_hi": 1.605344},
 
-    {"lam_nm": 532,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
-    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
-    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
+    {"lam_nm": 532,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": 1.578506, "n_hi": 1.606508},
+    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null,
+     "_note": "未测：用户三次 532 运行均为 theta=0 几何（见 qmix_refind_raw.txt），nz@532 缺读数。可选补测。"},
+    {"lam_nm": 532,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null,
+     "_note": "未测，同上"},
 
-    {"lam_nm": 355,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": null, "n_hi": null},
-    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": null, "n_hi": null},
-    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null}
+    {"lam_nm": 355,  "theta_deg": 0,  "phi_deg": 0,  "n_lo_is": "nx", "n_hi_is": "ny", "n_lo": 1.597045, "n_hi": 1.627438},
+    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 0,  "n_lo_is": "ny", "n_hi_is": "nz", "n_lo": 1.627438, "n_hi": 1.642947},
+    {"lam_nm": 355,  "theta_deg": 90, "phi_deg": 90, "n_lo_is": "nx", "n_hi_is": "nz", "n_lo": null, "n_hi": null,
+     "_note": "该几何被 theta=90,phi=0 的重复运行替代；nx/nz@355 已各有读数，自检靠 theta=0 与 theta=90,phi=0 两几何的 ny 一致（1.627438 两次一致 OK）"}
   ],
 
   "principal_indices": {
-    "_note": "由上面 readings 汇总（每个值应有两次一致的读数），最终填进 tests/test_materials.py 的 HANDBOOK_N",
-    "1064nm": {"x": null, "y": null, "z": null},
-    "532nm":  {"x": null, "y": null, "z": null},
-    "355nm":  {"x": null, "y": null, "z": null}
+    "_note": "由上面 readings 汇总，已填进 tests/test_materials.py 的 HANDBOOK_N（2026-08-07）",
+    "1064nm": {"x": 1.564776, "y": 1.590434, "z": 1.605344},
+    "532nm":  {"x": 1.578506, "y": 1.606508, "z": null},
+    "355nm":  {"x": 1.597045, "y": 1.627438, "z": 1.642947}
+  },
+
+  "arbitration_result_2026_08_07": {
+    "winner": "经典 Chen/Castech 系系数（lbo.py 的 'snlo' 集，已设默认）",
+    "evidence": "8 个测点全部吻合 <6e-7（SNLO 输出 6 位全对）；kato 系差 ~3e-4，hanson_dick 差 ~1.6e-3",
+    "dndt": "厂商线性公式与 SNLO 输出的 dn/dT 在 6 个测点精确吻合（含 dnx/dT@532nm = +2.9968e-7 正值）",
+    "predicted_nz_532": 1.621607,
+    "_predicted_note": "由 snlo 集预测的缺测点；与 qmix_phasematch_raw.txt 中 SFG 过程列出的 n(532,o)=1.622 一致。补测后可反验。"
   },
 
   "sellmeier_reference_note": null,

@@ -26,31 +26,35 @@
   },
 
   "planes_tried": {
-    "_note": "每个平面 Run 一次；没有非零 d_eff 解的平面填 \"no solution\"",
-    "XY": null,
-    "YZ": null,
-    "XZ": null
+    "_note": "每个平面 Run 一次；没有非零 d_eff 解的平面填 \"no solution\"。原始输出 qmix_phasematch_raw.txt（用户 2026-08-07）",
+    "XY": "Type I ooe 有解 (phi=11.6, deff=0.831)；Type II eoe 在 phi=48.5 但 deff=0",
+    "YZ": "Type II oeo 有解 (theta=20.5, deff=-0.629)",
+    "XZ": "Type I ooe 在 theta=32.3 但 deff=0"
   },
 
   "solution": {
-    "plane": null,
+    "plane": "XY",
     "_plane_note": "XY 平面里相位匹配角是 phi（theta 固定 90°）；XZ / YZ 平面里是 theta",
-    "polarization_set": null,
-    "theta_deg": null,
-    "phi_deg": null,
-    "d_eff_pm_per_V": null,
-    "n_red1": null,
-    "n_red2": null,
-    "n_blue": null,
-    "walkoff_mrad": {"red1": null, "red2": null, "blue": null},
-    "crystal_angular_tolerance_mrad_cm": null,
-    "accept_angle_mrad_cm": null,
+    "polarization_set": "1064.0(o) + 1064.0(o) = 532.0(e)",
+    "theta_deg": 90.0,
+    "phi_deg": 11.6,
+    "d_eff_pm_per_V": 0.831,
+    "n_red1": 1.605,
+    "n_red2": 1.605,
+    "n_blue": 1.605,
+    "walkoff_mrad": {"red1": 0.0, "red2": 0.0, "blue": 7.06},
+    "crystal_angular_tolerance_mrad_cm": 4.69,
+    "accept_angle_mrad_cm": [9.38, 9.38],
     "accept_bandwidth_nm_cm": null,
-    "accept_temperature_K_cm": null,
-    "group_velocity_index": {"red1": null, "red2": null, "blue": null},
-    "gdd_fs2_per_mm": {"red1": null, "red2": null, "blue": null},
-    "So_W_per_cm2_times_L2": null
+    "_accept_bandwidth_as_printed": "2276.97 2276.97 GHz*cm（SNLO 以 GHz*cm 输出，未换算 nm）",
+    "accept_temperature_K_cm": 7.18,
+    "group_velocity_index": {"red1": 1.626, "red2": 1.626, "blue": 1.639},
+    "gdd_fs2_per_mm": {"red1": 16.6, "red2": 16.6, "blue": 87.3},
+    "So_W_per_cm2_times_L2": 2.28e8,
+    "_So_note": "原始输出打印 'S_o ?L^2 = 2.28E8 Watt'（编码乱码，应为 S_o × L^2），单位按 SNLO help §2.2"
   },
+
+  "_recorded_2026_08_07": "由用户 QMIX 运行（qmix_phasematch_raw.txt）回填；独立复核：用 lbo.py 默认 Sellmeier 解 n_e(532,phi)=n_o(1064) 得 phi=11.6°，与本读数一致（tests/test_phasematch.py）",
 
   "_units_warning": "Qmix 的接受度量都是按 1 cm 晶体长度归一的，且定义为 L*dk 从 -pi 到 +pi 的全宽（比 sinc^2 的 FWHM 宽 13%，help §2.2）。转成 FWHM 时除以 1.13。"
 }
