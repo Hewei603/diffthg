@@ -20,8 +20,8 @@
 
   "inputs": {
     "crystal_length_mm": 10.0,
-    "d_eff_pm_per_V": null,
-    "_d_eff_note": "从 qmix_lbo_shg1064_typeI.json 抄过来",
+    "d_eff_pm_per_V": 1.0,
+    "_d_eff_note": "1 pm/V, NOT the QMIX LBO value. Confirmed 2026-08-08 by back-calculating the recorded S_o: deff=1.000 pm/V gives S_o=1.5747e8 W/cm2 vs SNLO's 1.575e8 (match); deff=0.831 would give 2.2803e8 (no). See _deff_is_an_input_not_a_material_claim below -- this fixture benchmarks solver numerics only, so deff is deliberately a round number. The physical LBO case (gate-2 layer 2) uses the QMIX deff instead.",
     "delta_k_per_mm": 0.0,
     "red1_nm": 1064,
     "red2_nm": 1064,
