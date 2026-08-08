@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diffthg"
+version = "0.0.1"
+description = "Differentiable JAX simulator of the cascaded 1064-532-355 nm LBO frequency-tripling chain (SHG + SFG), for gradient-based inverse design and autodiff tolerance analysis"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "jax>=0.4.30",
+    "optax",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib"]
+
+[tool.setuptools.packages.find]
+include = ["diffthg*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "validation/analytic_tests"]
