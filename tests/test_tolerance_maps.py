@@ -102,11 +102,15 @@ def test_angle_temperature_compensation_ridge():
 
 # --------------------------------------------------- fs-regime joint design ----
 
-def test_fs_joint_design_uses_detuning_mechanism():
-    """100 fs regime: the optimizer beats the hand design ~15x and -- unlike
-    the ps walk-through solution (dk ~ 0) -- employs LARGE detunings
-    (dk1 ~ +350/m, dk2 ~ -170/m) with a -440 fs pre-delay: GVM phase-slippage
-    compensation.  Two starts must agree."""
+def test_fs_joint_design_uses_detuning_refinement():
+    """100 fs regime: the optimizer's solution -- unlike the ps walk-through
+    (dk ~ 0) -- sits at LARGE detunings (dk1 ~ +350/m, dk2 ~ -170/m) with a
+    -440 fs pre-delay (GVM phase-slippage compensation).  Two starts agree.
+
+    HONESTY NOTE (2026-08-09, tests/test_fair_baseline.py): the detunings
+    are a ~2% refinement over a competent dk = 0 hand design (0.0322 vs
+    0.0316); the 10x factor asserted below is against the walkoff-ignorant
+    strawman and measures walkoff cost, not design improvement."""
     from diffthg.cascade import cascade_pulse, thg_efficiency_pulse
     from diffthg.constants import C_LIGHT, TWO_PI
     from diffthg.optimize.gradient import adam_maximize, bounded, bounded_inv

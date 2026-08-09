@@ -115,16 +115,18 @@ def test_optimizer_rediscovers_beneficial_detuning():
     assert abs(abs(found[0][0]) - abs(found[1][0])) < 2.0
 
 
-def test_joint_optimization_beats_naive_ps_design():
+def test_joint_optimization_finds_global_optimum_ps():
     """Joint {L1, L2, dk1, dk2, tau} optimization of the ps pulsed cascade.
 
-    The naive textbook design (CW-optimal L1 = 13.65 mm, L2 = 20 mm, perfect
-    phase matching, zero delay) collapses to eta = 2.6% under GVM walkoff.
-    Joint gradient ascent finds the walk-through configuration -- launch the
-    532 early (tau ~ -3 ps) so it sweeps across the 1064 during the 4.5 ps
-    stage-2 walkoff -- reaching eta = 17.8%: a 6.4x gain (measured 2026-08-09,
-    4 random starts all converge to eta = 0.1782, L1* = 15.59 mm; L2 is a
-    flat direction at the optimum, spread 19.5-21.3 mm at identical eta).
+    The WALKOFF-IGNORANT strawman (CW-optimal lengths, perfect phase
+    matching, zero delay) collapses to eta = 2.6%; joint gradient ascent
+    reaches eta = 17.8% from every start (walk-through configuration,
+    tau* ~ -3 ps; L2 a flat direction).  HONESTY NOTE (2026-08-09,
+    tests/test_fair_baseline.py): a competent hand design -- walkoff
+    compensated, then sequential 1-D scans -- also reaches 0.1780, so the
+    strawman ratio is NOT a design-improvement claim; it measures the cost
+    of ignoring walkoff.  What this test pins is that the optimizer finds
+    the global optimum from random starts, with consistent solutions.
     """
     from diffthg.cascade import cascade_pulse, thg_efficiency_pulse
     from diffthg.solvers.pw_pulse import gaussian_pulse, time_grid
