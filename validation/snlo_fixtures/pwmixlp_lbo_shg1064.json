@@ -1,7 +1,7 @@
 {
   "_what": "LBO Type I SHG 1064 -> 532 nm 效率曲线（PW-mix-LP 对标 A 档 pw_cw.py）",
   "_source": "SNLO v80, 功能 PW-mix-LP，输出文件 C:\\SNLO\\PWMIX_LP.DAT",
-  "_recorded_by": "SNLO GUI driven by a UI Automation script, supervised by the author",
+  "_recorded_by": "SNLO GUI driven by UI Automation script, supervised by the author",
   "_recorded_on": "2026-08-08（点 1 为 2026-08-07）",
 
   "_how_to_run": [

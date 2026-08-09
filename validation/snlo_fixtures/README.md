@@ -6,9 +6,9 @@ Benchmark oracle: **SNLO v80**, working copy at `C:\SNLO\` (see below).
 
 `newmix.exe` is a 1998 APL+Win program that **silently exits on launch** when
 its working directory contains spaces or non-ASCII characters (Readme.txt
-states spaces are unsupported; CJK characters are equally fatal). The repo
-path `C:\Users\weii2\Desktop\新建文件夹\DiffTHG\SNLO` contains CJK characters;
-verified: instant exit.
+states spaces are unsupported; CJK characters are equally fatal). This was
+verified the hard way: launched from a path containing CJK characters it
+exits instantly and silently.
 
 Therefore the whole SNLO directory is copied to `C:\SNLO\` and run there:
 
@@ -16,9 +16,9 @@ Therefore the whole SNLO directory is copied to `C:\SNLO\` and run there:
 "C:\SNLO\newmix.exe" SNLO.w3 512m
 ```
 
-(Working directory must be `C:\SNLO`. The SNLO shortcut in the Start menu
-points to a nonexistent `C:\Users\weii2\Desktop\laser\SNLO` and is broken —
-do not use it.)
+(The working directory must be that same ASCII-only folder. Note that the
+Start-menu shortcut created by the SNLO installer may point at a stale
+location and silently fail; invoke the executable directly instead.)
 
 SNLO writes all its `*.DAT` output files into `C:\SNLO\`; copy them back into
 this directory for archival.
@@ -35,8 +35,8 @@ this directory for archival.
 | `pwmixlp_lbo_shg1064_1p0E6_600z.dat` | PW-mix-LP | Same point at 600 z steps — the convergence-check pair |
 | `pwmixlp_lbo_thg_cascade.json` | PW-mix-LP | Cascade THG stage 2 (SFG 1064+532→354.7), chained from the stage-1 `.DAT` — **run 2026-08-08, PASS**, all compared quantities within 0.06%, Manley-Rowe spread 2.4e-6 |
 | `pwmixlp_lbo_thg_cascade_stage2_300z.dat` | PW-mix-LP | Raw z-resolved stage-2 output, 301 rows (6 significant digits) |
-| `qmix_refind_raw.txt` | Ref. Ind. | Raw output of the user's 2026-08-07 run (archived 任务1.txt) |
-| `qmix_phasematch_raw.txt` | Qmix | Raw output of the user's 2026-08-07 run (archived 任务2.txt) |
+| `qmix_refind_raw.txt` | Ref. Ind. | Raw SNLO output, run 2026-08-07 |
+| `qmix_phasematch_raw.txt` | Qmix | Raw SNLO output, run 2026-08-07 |
 | `qmix_phasematch_lbo.json` | Qmix | Full parameter table for all four interactions (SHG/SFG × Type I/II), for cascade configuration trade-offs |
 
 Arbitration result: SNLO's internal Sellmeier is confirmed to be the classic
