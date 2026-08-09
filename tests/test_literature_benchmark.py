@@ -12,6 +12,7 @@ The sharp assertions are the SHG/THG acceptance RATIOS, where the common
 depletion/beam systematics cancel: they match experiment to <5%.
 """
 
+import functools
 import math
 
 import pytest
@@ -28,7 +29,9 @@ DEG = math.pi / 180
 T35 = 308.15                 # 35 C
 L20 = 0.020                  # both crystals 20 mm
 LAM = 1030e-9
-SINC2 = 1.12873              # 2pi full width -> sinc^2 FWHM
+# 2pi full width -> sinc^2 FWHM: 2*pi / (4*x_h) with sinc^2(x_h) = 1/2
+# at x_h = 1.391557...  (2026-08-09 audit: was quoted 1.12873; 4th-decimal fix)
+SINC2 = 1.1288046
 
 # Paper values (validation/literature/arxiv_2508_02395.json)
 EXP = {
@@ -37,7 +40,11 @@ EXP = {
 }
 
 
+@functools.lru_cache(maxsize=1)
 def _ours():
+    """Cached and called from inside tests (not module scope) so pytest
+    collection stays cheap and a failure here surfaces as a test error
+    rather than a collection error (2026-08-09 audit)."""
     pm_shg = solve_pm_angle(dk_shg_type1_xy, 1 * DEG, 45 * DEG, T=T35, lam1=LAM)
     pm_thg = solve_pm_angle(dk_sfg_type2_yz, 20 * DEG, 70 * DEG, T=T35, lam1=LAM)
     return {
@@ -54,13 +61,10 @@ def _ours():
     }
 
 
-OURS = _ours()
-
-
 def test_shg_pm_angle_is_small_retune_from_cut():
     """The 1064-cut SHG crystal (phi = 11.6) must phase-match the 1030 chain
     with a small internal retune -- the paper's premise for reusing it."""
-    assert 12.0 < OURS["pm_shg_deg"] < 15.0
+    assert 12.0 < _ours()["pm_shg_deg"] < 15.0
 
 
 @pytest.mark.parametrize("key", sorted(EXP))
@@ -68,7 +72,7 @@ def test_acceptance_order_and_direction(key):
     """Each acceptance within 40% of experiment AND wider than it (the
     plane-wave small-signal value must bound the depleted/averaged
     measurement from above -- direction check, not just magnitude)."""
-    ours, exp = OURS[key], EXP[key]
+    ours, exp = _ours()[key], EXP[key]
     assert ours > exp, f"{key}: ours {ours:.3f} narrower than measured {exp} " \
                        "-- direction of deviation inverted, investigate"
     assert (ours - exp) / exp < 0.40, f"{key}: ours {ours:.3f} vs exp {exp} (>40%)"
@@ -79,9 +83,9 @@ def test_acceptance_ratios_match_experiment():
     Measured 2026-08-09: angular exp 1.118 vs ours 1.169; temperature
     exp 1.933 vs ours 1.967."""
     r_ang_exp = EXP["shg_ang_mrad"] / EXP["thg_ang_mrad"]
-    r_ang_ours = OURS["shg_ang_mrad"] / OURS["thg_ang_mrad"]
+    r_ang_ours = _ours()["shg_ang_mrad"] / _ours()["thg_ang_mrad"]
     assert abs(r_ang_ours - r_ang_exp) / r_ang_exp < 0.05
 
     r_tmp_exp = EXP["shg_temp_K"] / EXP["thg_temp_K"]
-    r_tmp_ours = OURS["shg_temp_K"] / OURS["thg_temp_K"]
+    r_tmp_ours = _ours()["shg_temp_K"] / _ours()["thg_temp_K"]
     assert abs(r_tmp_ours - r_tmp_exp) / r_tmp_exp < 0.05

@@ -81,8 +81,10 @@ def cascade_cw(a_pump, L1, L2, dk1, dk2, kap_shg, kap_sfg, ns_shg, ns_sfg,
     ns_shg, ns_sfg: (3,) per-stage phase indices (interface rescale; must be
     the same values used to build the kappas).
     t_1064, t_532: inter-stage amplitude transmissions (dichroics etc.).
-    Returns (y_shg, y_sfg): the (3,) field vectors leaving each crystal;
-    y_sfg = (A_1064, A_532, A_355).  Differentiable in all arguments.
+    Returns (y_shg, y_sfg).  y_sfg = (A_1064, A_532, A_355) physical fields;
+    y_shg = (A_f1, A_f2, A_532) where A_f1 = A_f2 are the FORMAL degenerate-
+    pair fields -- the physical residual 1064 is sqrt(2)*A_f1 (module
+    docstring).  Differentiable in all arguments.
     """
     a_f = jnp.asarray(a_pump, dtype=jnp.complex128) / _SQRT2
     zero = jnp.zeros_like(a_f)

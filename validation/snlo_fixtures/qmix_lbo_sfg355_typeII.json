@@ -55,7 +55,7 @@
     "theta_deg": 90.0, "phi_deg": 37.2, "d_eff_pm_per_V": 0.715
   },
 
-  "_recorded_2026_08_07": "由用户 QMIX 运行（qmix_phasematch_raw.txt）回填；独立复核：lbo.py 默认 Sellmeier 解 XY 面 Type I SFG 得 phi=37.2° 一致（tests/test_phasematch.py）；YZ Type II 解涉及 YZ 面 e 光，解析复核待 lbo.py 增加 YZ 面折射率函数",
+  "_recorded_2026_08_07": "Filled from the user's QMIX run (qmix_phasematch_raw.txt). Independent cross-checks: XY-plane Type I SFG solves to phi=37.2 deg from the default Sellmeier (tests/test_phasematch.py); the YZ-plane Type II solution (theta=42.2) was independently reproduced once YZ-plane index functions landed in lbo.py (tests/test_tolerance_vs_qmix.py, 2026-08-08; note updated 2026-08-09 -- the 'pending' status was stale).",
 
   "_cross_check": "solution.n_red1 / n_red2 / n_blue 必须落在 refind_lbo_principal_indices.json 给出的 nx..nz 区间内，且与该平面该偏振的解析式一致——这是角度读数没抄错的自检。"
 }

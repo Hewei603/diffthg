@@ -10,6 +10,8 @@ Both transforms are trivially differentiable, so jax.grad flows end to end
 through transform -> cascade -> objective.
 """
 
+import time
+
 import jax
 import jax.numpy as jnp
 import optax
@@ -26,22 +28,31 @@ def bounded_inv(x, hi):
     return jnp.log(p) - jnp.log1p(-p)
 
 
-def adam_maximize(f, u0, lr=0.1, steps=400):
+def adam_maximize(f, u0, lr=0.1, steps=400, return_times=False):
     """Maximize scalar f(u) over a pytree u with Adam.
 
     Returns (u_best, f_best, history) where history is the list of f values
-    per step (the convergence curve -- paper figure material).
+    per evaluation, length steps + 1 (the convergence curve -- paper figure
+    material); u_best/f_best track the best iterate seen, which for
+    oscillatory ascent can beat the final iterate.  With return_times=True a
+    fourth element is returned: wall-clock seconds (from call start) of each
+    history entry, so convergence-vs-time plots need no fabricated axis.
     """
+    # Canonicalize to strong-typed float64 leaves: weak-typed python-float
+    # scalars would trigger a silent second jit compilation on the first
+    # optax update (2026-08-09 audit).
+    u = jax.tree.map(lambda x: jnp.asarray(x, dtype=jnp.float64), u0)
     opt = optax.adam(lr)
-    state = opt.init(u0)
+    state = opt.init(u)
     val_grad = jax.jit(jax.value_and_grad(f))
 
-    u = u0
-    u_best, f_best = u0, -jnp.inf
-    history = []
+    u_best, f_best = u, -jnp.inf
+    history, times = [], []
+    t0 = time.time()
     for _ in range(steps):
         val, grad = val_grad(u)
         history.append(float(val))
+        times.append(time.time() - t0)
         if float(val) > float(f_best):
             u_best, f_best = u, val
         # ascent: optax minimizes, so feed the negative gradient
@@ -49,6 +60,9 @@ def adam_maximize(f, u0, lr=0.1, steps=400):
         u = optax.apply_updates(u, updates)
     val = val_grad(u)[0]
     history.append(float(val))
+    times.append(time.time() - t0)
     if float(val) > float(f_best):
         u_best, f_best = u, val
+    if return_times:
+        return u_best, float(f_best), history, times
     return u_best, float(f_best), history

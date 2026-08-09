@@ -13,8 +13,9 @@ cascade (no hints, multiple starts):
 
 Operating point (measured 2026-08-09, exploration log in notebook_log.md):
 QMIX-parameter cascade, A_pump = 1.25e7 V/m (~133 MW/cm2), L2 = 20 mm:
-eta_355 peaks at L1 = 13.5 mm (0.8116) with eta_SHG = 0.600; at L1 = 22.4 mm
-(1.6x optimal), dk1 = 0 gives 0.365 while dk1 ~ +-75/m gives ~0.79.
+eta_355 peaks at L1* = 13.65 mm (0.812) with eta_SHG* = 0.607; at
+L1 = 22.4 mm (1.64x optimal), dk1 = 0 gives 0.365 while dk1 ~ +-75/m
+gives ~0.79.
 """
 
 import jax.numpy as jnp

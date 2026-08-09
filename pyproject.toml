@@ -4,18 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "diffthg"
-version = "0.0.1"
+version = "0.1.0"
 description = "Differentiable JAX simulator of the cascaded 1064-532-355 nm LBO frequency-tripling chain (SHG + SFG), for gradient-based inverse design and autodiff tolerance analysis"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "DiffTHG contributors" }]
+keywords = [
+    "nonlinear-optics", "second-harmonic-generation", "sum-frequency-generation",
+    "third-harmonic-generation", "LBO", "JAX", "differentiable-simulation",
+    "inverse-design",
+]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Intended Audience :: Science/Research",
+]
 dependencies = [
     "jax>=0.4.30",
     "optax",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "matplotlib"]
+dev = ["pytest", "matplotlib", "numpy"]
+examples = ["matplotlib", "numpy", "optuna"]
 
 [tool.setuptools.packages.find]
 include = ["diffthg*"]

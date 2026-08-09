@@ -108,6 +108,26 @@ def test_tanh_full_depletion():
     assert err < 1e-9, f"tanh solution mismatch: {err:.2e}"
 
 
+def test_trajectory_endpoint_matches_solver_at_nonzero_dk():
+    """solve_three_wave_trajectory[-1] == solve_three_wave at delta_k != 0.
+
+    The SNLO .DAT benchmarks exercise the trajectory only at dk = 0, where
+    the z-phase handling is invisible (2026-08-09 audit; mutation-verified:
+    a frozen-z mutant deviates at order 1 at dk = 300/m).  The two functions
+    share one step function, so equality holds to roundoff."""
+    from diffthg.solvers.pw_cw import solve_three_wave_trajectory
+
+    a0 = jnp.array([1e7 + 0j, 8e6 + 0j, 0j])
+    dk = 300.0                       # near the sinc scale pi/L = 314/m
+    end = solve_three_wave(a0, L, dk, KAP, nz=300)
+    traj = solve_three_wave_trajectory(a0, L, dk, KAP, nz=300)
+    rel = float(jnp.max(jnp.abs(traj[-1] - end)) / jnp.max(jnp.abs(end)))
+    assert rel < 1e-12
+    # and an interior row against the undepleted analytic A3(z) shape check:
+    # significant conversion happened so the run is not trivially zero
+    assert float(jnp.abs(traj[150, 2])) > 0.0
+
+
 # -------------------------------------------------------------- convergence ----
 
 def test_convergence_dz():

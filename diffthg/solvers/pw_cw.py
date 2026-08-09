@@ -46,8 +46,8 @@ The absolute normalization for the degenerate case was locked against SNLO
 PW-mix-LP absolute numbers (see validation/snlo_fixtures/pwmixlp_lbo_shg1064.json):
 writing Type I SHG as red1 = red2 with I_total = I1 + I2 and
 Gamma^2 = 8 pi^2 d^2 I_total / (eps0 c n^3 lam1^2) matches SNLO with no extra
-factor of 1/2 (verified to 0.017% in the undepleted limit; saturated regime
-pending the high-power fixture points).
+factor of 1/2 -- verified to 0.017% undepleted AND to <0.036% through deep
+depletion (eta up to 0.944, 9-point scan, 2026-08-08).
 """
 
 import jax
@@ -78,6 +78,18 @@ def _rhs(z, y, kap, delta_k):
     return jnp.stack([d1, d2, d3])
 
 
+def _rk4_step(y, m, dz, kap, delta_k):
+    """One fixed-step RK4 update (equations in the module docstring).
+    Shared by solve_three_wave and solve_three_wave_trajectory so the two
+    integrators cannot drift apart (2026-08-09 audit)."""
+    z = m * dz
+    k1 = _rhs(z, y, kap, delta_k)
+    k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
+    k3 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k2, kap, delta_k)
+    k4 = _rhs(z + dz, y + dz * k3, kap, delta_k)
+    return y + (dz / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+
+
 def solve_three_wave(a0, L, delta_k, kap, nz=2000):
     """Integrate the three-wave ODE from z=0 to z=L.
 
@@ -89,14 +101,7 @@ def solve_three_wave(a0, L, delta_k, kap, nz=2000):
     dz = L / nz
 
     def step(y, m):
-        # RK4 update (equations in the module docstring)
-        z = m * dz
-        k1 = _rhs(z, y, kap, delta_k)
-        k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
-        k3 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k2, kap, delta_k)
-        k4 = _rhs(z + dz, y + dz * k3, kap, delta_k)
-        y_next = y + (dz / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-        return y_next, None
+        return _rk4_step(y, m, dz, kap, delta_k), None
 
     y_final, _ = jax.lax.scan(step, a0, jnp.arange(nz))
     return y_final
@@ -104,19 +109,14 @@ def solve_three_wave(a0, L, delta_k, kap, nz=2000):
 
 def solve_three_wave_trajectory(a0, L, delta_k, kap, nz=2000):
     """Like solve_three_wave, but returns the full z evolution: shape
-    (nz+1, 3), row m = A(m * L/nz).  Same RK4 discretization (docstring above);
+    (nz+1, 3), row m = A(m * L/nz).  Same RK4 step function (shared);
     used for z-resolved benchmarks against SNLO .DAT output and for figures.
     """
     a0 = jnp.asarray(a0, dtype=jnp.complex128)
     dz = L / nz
 
     def step(y, m):
-        z = m * dz
-        k1 = _rhs(z, y, kap, delta_k)
-        k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
-        k3 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k2, kap, delta_k)
-        k4 = _rhs(z + dz, y + dz * k3, kap, delta_k)
-        y_next = y + (dz / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        y_next = _rk4_step(y, m, dz, kap, delta_k)
         return y_next, y_next
 
     _, ys = jax.lax.scan(step, a0, jnp.arange(nz))

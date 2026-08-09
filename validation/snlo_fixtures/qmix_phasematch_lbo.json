@@ -57,5 +57,5 @@
     "ang_tol": 3.54, "temp_range": 3.49,
     "accpt_ang": [null, 3.54], "accpt_bw": [354.75, 1623.94]
   },
-  "ncpm_shg_note": "QMIX also reports NCPM temperature 148C for SHG@1064 per vendor data; type-I ooe at theta=90,phi=0 not phase-matched at 293K (deff entries with 0.00E0 in raw output are non-phasematched or zero-deff geometries)"
+  "ncpm_shg_note": "NCPM temperature 148 C for SHG@1064 per the Newlight Photonics LBO page (https://www.newlightphotonics.com/Nonlinear-Optical-Crystals/LBO-Crystals) -- NOT from the archived QMIX output, which contains no NCPM reading (source corrected 2026-08-09). Type-I ooe at theta=90,phi=0 is not phase-matched at 293 K (deff entries with 0.00E0 in the raw output are non-phasematched or zero-deff geometries). Our linear-dn/dT solve gives 163.7 C; the gap is the documented extrapolation limit."
 }

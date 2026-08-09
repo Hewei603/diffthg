@@ -136,7 +136,8 @@
     "irradiance_conversion": {"ours": 8825.0, "snlo": 8825.0, "rel_dev_pct": 0.005,
       "_formula": "I0 = 4*ln2*P/(pi*d^2)，d = FWHM 直径"},
     "S_o": {"ours_W_per_cm2": 1.5748e8, "snlo_W_per_cm2": 1.575e8, "rel_dev_pct": 0.019},
-    "eta": {"ours": 1.12082e-4, "snlo": 1.12063e-4, "rel_dev_pct": 0.017},
+    "eta": {"ours": 1.12082e-4, "snlo": 1.12063e-4, "rel_dev_pct": 0.017,
+      "_note_2026_08_09": "1.12063e-4 here is the S_o-route value (tanh^2 of I/S_o with SNLO's 4-digit S_o); the fixture's binding _eta_definition (irradiance-ratio) gives 1.12068e-4 as recorded in scan.points[0]. Both are 4-digit-rounding-consistent; labels kept for provenance."},
     "energy_conservation": "红波损失 2*(8.825E3 - 8.824E3) = 2.0 W/cm2 vs 蓝波产出 1.978 W/cm2，在 4 位显示精度内一致",
     "_conclusion": "SHG 简并因子约定与 SNLO 一致：在无耗尽极限下，把 Type I SHG 写成 red1=red2 的三波形式、I_total 取两束之和、Gamma^2 = 8*pi^2*deff^2*I_total/(eps0*c*n^3*lam1^2)，无需额外的 1/2 因子。这是路线图『最容易翻车的坑』第 1 条。注意：这只锁死了无耗尽极限，饱和区（tanh^2）的验证要靠高功率点。"
   },

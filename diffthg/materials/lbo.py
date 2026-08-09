@@ -37,7 +37,7 @@ Thermo-optic coefficients dn/dT (unit 1/K, lambda in um inside the formulas):
   dny/dT = ( 6.01*lam - 19.40) * 1e-6
   dnz/dT = ( 1.50*lam - 9.70) * 1e-6
   Verification (2026-08-07): matches the dn/dT printed by SNLO v80 QMIX at
-  all 6 measured points (1064/532/355 nm x available axes) to every printed
+  all 8 measured points (1064: x,y,z; 532: x,y; 355: x,y,z) to every printed
   digit, including dnx/dT(532 nm) = +2.9968e-7 -- the positive value is real
   behavior, not a typo.
   Reference temperature: room temperature, T_REF = 293.15 K (20 C).

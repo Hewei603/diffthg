@@ -79,8 +79,11 @@ def solve_pm_angle(dk_fn, lo, hi, T=T_REF, tol=1e-13, **kw):
 
 def angular_acceptance(dk_fn, angle_pm, T=T_REF, L=0.01, **kw):
     """Full width [rad] of the crystal-rotation acceptance for a crystal of
-    length L [m]: 2 pi / (L |dDk/dangle|).  Multiply by 100*L to quote in
-    the QMIX mrad*cm normalization."""
+    length L [m]: 2 pi / (L |dDk/dangle|).
+
+    Unit conversion to the QMIX mrad*cm normalization: multiply by
+    1e5 * L  (1e3 rad->mrad, times 100*L m->cm); at L = 1 cm this is
+    simply *1e3 (the conversion the oracle tests use)."""
     g = jax.grad(lambda a: dk_fn(a, T=T, **kw))(angle_pm)
     return TWO_PI / (L * jnp.abs(g))
 
@@ -118,7 +121,15 @@ def angular_acceptance_ncpm(dk_fn, T, L=0.01, **kw):
 
         full_width = 2 * sqrt(4 pi / (L |d2Dk/dangle2|))
 
-    The second derivative is one nested jax.grad -- no finite differencing."""
+    The second derivative is one nested jax.grad -- no finite differencing.
+
+    Edge-convention caveats (2026-08-09 audit): (1) the module-header "/1.13
+    for FWHM" conversion applies only to the LINEAR widths; for this quadratic
+    width the sinc^2-FWHM relation differs (the 2pi edge sits at the sinc
+    null, i.e. 0% efficiency, vs the 40.5% points of the linear edges).
+    (2) Consequently the NCPM/CPM ratio depends on the edge convention:
+    2pi-edge-consistent it is 19.2x, efficiency-edge-consistent ~13.5x --
+    quote either only WITH its convention."""
     g2 = jax.grad(jax.grad(lambda a: dk_fn(a, T=T, **kw)))(0.0)
     return 2.0 * jnp.sqrt(4.0 * jnp.pi / (L * jnp.abs(g2)))
 

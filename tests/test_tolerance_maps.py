@@ -36,15 +36,41 @@ def test_ncpm_temperature_in_extrapolation_band():
     assert 400.0 < t_ncpm < 460.0     # 127..187 C
 
 
+def test_ncpm_width_self_consistency():
+    """Pin the absolute scale of angular_acceptance_ncpm (2026-08-09 audit:
+    the ratio test alone leaves any multiplicative error > 0.52 alive).
+    Bisect the actual angle where |Dk| reaches the 2pi/L edge and compare:
+    the quadratic-expansion formula must match the exact edge to <1e-3."""
+    t_ncpm = solve_ncpm_temperature(dk_shg_type1_xy, lam1=1064e-9)
+    target = 2.0 * math.pi / L
+
+    def f(a):
+        return abs(float(dk_shg_type1_xy(a, T=t_ncpm))) - target
+
+    lo, hi = 1e-6, 0.2
+    assert f(lo) < 0 < f(hi)
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if f(mid) < 0:
+            lo = mid
+        else:
+            hi = mid
+    a_edge = 0.5 * (lo + hi)
+    width_formula = float(angular_acceptance_ncpm(dk_shg_type1_xy, T=t_ncpm, L=L))
+    assert abs(width_formula - 2.0 * a_edge) / (2.0 * a_edge) < 1e-3
+
+
 def test_ncpm_vs_cpm_tolerances():
     """The advisor question, quantified: NCPM buys ~19x angular acceptance and
-    exactly zero walkoff; temperature acceptance stays the same order."""
+    exactly zero walkoff; temperature acceptance stays the same order.
+    (Ratio is 2pi-edge-consistent; see angular_acceptance_ncpm docstring for
+    the edge-convention caveat -- efficiency-edge-consistent it is ~13.5x.)"""
     t_ncpm = solve_ncpm_temperature(dk_shg_type1_xy, lam1=1064e-9)
     pm = solve_pm_angle(dk_shg_type1_xy, 1 * DEG, 45 * DEG, T=293.0)
 
     ang_cpm = float(angular_acceptance(dk_shg_type1_xy, pm, T=293.0, L=L))
     ang_ncpm = float(angular_acceptance_ncpm(dk_shg_type1_xy, T=t_ncpm, L=L))
-    assert ang_ncpm > 10.0 * ang_cpm            # measured 19.2x
+    assert 15.0 < ang_ncpm / ang_cpm < 25.0     # measured 19.2x, banded
 
     tmp_cpm = float(temperature_acceptance(dk_shg_type1_xy, pm, T=293.0, L=L))
     tmp_ncpm = float(temperature_acceptance(dk_shg_type1_xy, 0.0, T=t_ncpm, L=L))

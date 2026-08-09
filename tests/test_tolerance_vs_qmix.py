@@ -52,6 +52,18 @@ CASES = {
 
 
 @pytest.mark.parametrize("name", CASES)
+def test_dk_sign_convention(name):
+    """Pin the SIGN of each Delta_k function at angle = 0 (below every PM
+    angle), where the oracle-pinned indices fix it unambiguously: all four
+    interactions have Dk > 0 there (e.g. Type I SHG: n_e(532, phi=0) =
+    ny(532) = 1.6065 > n_o(1064) = nz(1064) = 1.6053).  Roots, |derivative|
+    acceptances, and sign-cancelling ratios used elsewhere would all survive
+    a global sign flip (2026-08-09 audit)."""
+    dk_fn = CASES[name][0]
+    assert float(dk_fn(0.0, T=T)) > 0.0
+
+
+@pytest.mark.parametrize("name", CASES)
 def test_pm_angle(name):
     dk_fn, lo, hi, pm_deg, *_ = CASES[name]
     ang = solve_pm_angle(dk_fn, lo, hi, T=T) / DEG

@@ -13,9 +13,11 @@ import json
 import time
 from pathlib import Path
 
+import jax
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
+import optuna  # requires the "examples" extra: pip install -e ".[examples]"
 
 from diffthg.cascade import cascade_pulse, thg_efficiency_pulse
 from diffthg.constants import C_LIGHT, TWO_PI
@@ -36,8 +38,6 @@ N1, N3 = float(NS_SHG[0]), float(NS_SFG[2])
 t, DT = time_grid(256, 30e-12)
 A0 = gaussian_pulse(t, 1e-12, 1.25e7)
 L_MAX, DK_SCALE, TAU_SCALE = 0.030, 200.0, 2e-12
-
-import jax
 
 
 @jax.jit
@@ -85,12 +85,12 @@ def unpack(u):
 f = lambda u: eta_fwd(*unpack(u))
 u0 = jnp.array([float(bounded_inv(jnp.asarray(0.010), L_MAX)),
                 float(bounded_inv(jnp.asarray(0.010), L_MAX)), 0.1, 0.1, -0.2])
-f(u0)                                              # warm
-t0 = time.time()
-u_b, eta_grad, hist = adam_maximize(f, u0, lr=0.08, steps=250)
-grad_wall = time.time() - t0
-grad_trace = [(grad_wall * (i + 1) / len(hist), max(hist[:i + 1]))
-              for i in range(len(hist))]
+f(u0)                                              # warm the forward jit
+u_b, eta_grad, hist, tstamps = adam_maximize(f, u0, lr=0.08, steps=250,
+                                             return_times=True)
+grad_wall = tstamps[-1]
+# Real per-step timestamps (includes the first-step compile -- honest axis).
+grad_trace = [(tstamps[i], max(hist[:i + 1])) for i in range(len(hist))]
 L1s, L2s, dk1s, dk2s, taus = (float(x) for x in unpack(u_b))
 record["gradient"] = {
     "best": eta_grad, "n_evals": len(hist), "wall_s": grad_wall,
