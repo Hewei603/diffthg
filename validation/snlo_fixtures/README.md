@@ -30,7 +30,9 @@ this directory for archival.
 | `refind_lbo_principal_indices.json` | Ref. Ind. | Principal indices nx/ny/nz @ 1064/532/355 nm, Sellmeier arbitration (filled 2026-08-07) |
 | `qmix_lbo_shg1064_typeI.json` | Qmix | Type I SHG 1064→532 phase-matching angle + d_eff (filled) |
 | `qmix_lbo_sfg355_typeII.json` | Qmix | Type II SFG 1064+532→355 phase-matching angle + d_eff (filled) |
-| `pwmixlp_lbo_shg1064.json` | PW-mix-LP | SHG efficiency curve (step-0 acceptance + first gate-2 benchmark; point 1 done, degeneracy factor locked) |
+| `pwmixlp_lbo_shg1064.json` | PW-mix-LP | SHG efficiency curve — **all 9 points done 2026-08-08**, agreement <0.036% over eta = 1.1e-4 … 0.944; degeneracy factor *and* depletion term locked; dz convergence PASS |
+| `pwmixlp_lbo_shg1064_1p0E6_300z.dat` | PW-mix-LP | Raw z-resolved output at 1.0e6 W/beam, 300 z steps (6 significant digits) |
+| `pwmixlp_lbo_shg1064_1p0E6_600z.dat` | PW-mix-LP | Same point at 600 z steps — the convergence-check pair |
 | `qmix_refind_raw.txt` | Ref. Ind. | Raw output of the user's 2026-08-07 run (archived 任务1.txt) |
 | `qmix_phasematch_raw.txt` | Qmix | Raw output of the user's 2026-08-07 run (archived 任务2.txt) |
 | `qmix_phasematch_lbo.json` | Qmix | Full parameter table for all four interactions (SHG/SFG × Type I/II), for cascade configuration trade-offs |
@@ -43,3 +45,23 @@ Chen/Castech-family coefficients (8 points matching <6e-7), implemented as the
 Skeleton `null` fields are pending SNLO readings. **Do not edit non-null
 fields when filling** — they are the input conditions of a recorded run
 (iron rule 2: every number traces to one specific SNLO run).
+
+## Driving the SNLO GUI from a script
+
+SNLO has no CLI or batch mode, but its APL+Win forms are reachable through UI
+Automation, and the 2026-08-08 scan was collected that way. Three things make
+it reliable — see `_automation_note` in `pwmixlp_lbo_shg1064.json`:
+
+1. **Set edit boxes with `EM_SETSEL` + `WM_CHAR` posted straight to the control
+   `hwnd`.** `SendKeys` is routed through the active IME: sending `1.0E3` to a
+   power field with Microsoft Pinyin active produced `1.0の`.
+2. **`Apx_Button` exposes no UIA Invoke pattern**, so buttons need a real mouse
+   click. Verify with `WindowFromPoint` that the cursor is actually over the
+   target `hwnd` before clicking, and abort otherwise — SNLO's windows are
+   easily covered by other applications, and a blind click lands elsewhere.
+3. **Each `Edit` reports its current text in the UIA `Name` property**
+   (`ValuePattern` is *not* supported). So every write can be read back and
+   every fixed input re-verified before each run.
+
+The bottom multi-line `Edit` of a form holds the hint text before a run and the
+results afterwards — poll it to detect completion.

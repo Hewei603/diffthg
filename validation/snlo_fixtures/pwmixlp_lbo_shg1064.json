@@ -1,8 +1,8 @@
 {
   "_what": "LBO Type I SHG 1064 -> 532 nm 效率曲线（PW-mix-LP 对标 A 档 pw_cw.py）",
   "_source": "SNLO v80, 功能 PW-mix-LP，输出文件 C:\\SNLO\\PWMIX_LP.DAT",
-  "_recorded_by": null,
-  "_recorded_on": null,
+  "_recorded_by": "SNLO GUI driven by a UI Automation script, supervised by the author",
+  "_recorded_on": "2026-08-08（点 1 为 2026-08-07）",
 
   "_how_to_run": [
     "SNLO 主菜单点 PW-mix-LP。空表单容易填错，建议先从预置例子起步：",
@@ -14,8 +14,21 @@
     "输入功率一半给 red1 一半给 red2。这正是路线图里点名的『简并因子 1/2』陷阱所在——",
     "SNLO 的绝对数值就是用来把它锁死的裁判，不要反过来调 SNLO 去迁就我们的代码。",
     "",
-    "d_eff 用 qmix_lbo_shg1064_typeI.json 读到的值，不要用文献值。",
+    "*** d_eff 填 1 pm/V，不要填 QMIX 查到的 0.831 ***",
+    "本用例只对标求解器数值，不对标 LBO 的真实非线性系数，d_eff 故意取整数。",
+    "（2026-08-08 修正：此处原写作『d_eff 用 qmix_lbo_shg1064_typeI.json 读到的值』，",
+    "与 inputs.d_eff_pm_per_V 矛盾，会让整条扫描作废。已由 S_o 反算确认真值是 1.000。）",
     "Delta k 设 0（严格相位匹配）。晶体长度和光斑见 inputs。"
+  ],
+
+  "_automation_note": [
+    "The nine scan points were driven by a UI Automation script rather than manual clicks。三条使其可靠的关键：",
+    "1) 输入框改值用 EM_SETSEL + WM_CHAR 直接发给控件 hwnd，绕开中文输入法。",
+    "   实测 SendKeys 会被 IME 截获：向功率框发 '1.0E3' 得到 '1.0の'。",
+    "2) Apx_Button 不支持 UIA Invoke 模式，只能真实鼠标点击；点击前用 WindowFromPoint",
+    "   校验光标下的 hwnd 确实是目标按钮，不符就中止（防止点到挡在前面的窗口）。",
+    "3) 每个 Edit 的当前值可由 UIA 的 Name 属性读出（不是 ValuePattern，那个是空的），",
+    "   所以每次改值后都能读回校验，每次 Run 前都重读一遍固定输入确认没漂移。"
   ],
 
   "inputs": {
@@ -63,18 +76,52 @@
     "_I_peak_formula": "峰值辐照度 I0 = 4*ln2*P_total/(pi*d^2)，d = FWHM 直径 = 1 mm。P_total = red1 + red2。",
     "_eta_pred_source": "eta_pred = tanh^2(Gamma*L)，其中 (Gamma*L)^2 = I_total / S_o，S_o = eps0*c*lam1*lam2*n1*n2*n3/(8*pi^2*deff^2*L^2)（SNLO_help.pdf §2.2 的定义）。I_total = red1 + red2 两束的轴上辐照度之和。这是我们自己约定下的解析预测，是被检验对象，不是标准答案。SNLO 若系统性差 sqrt(2) 或 2 倍，说明简并因子 1/2 约定不一致 —— 记录下来，不许调数迁就（铁律一）。",
     "_UNITS_TRAP": "'Energy (J) or Power (W)' 这一栏的单位由 'Pulse duration (fwhm ns)' 决定：脉宽=0 -> 该束是 cw，这栏是瓦特；脉宽!=0 -> 该束是脉冲，这栏是焦耳。脉宽忘了归零而按瓦特的量级填数，会得到 'Limit error (try lower input energy?)'（1 ns 里 100 J = 1e13 W/cm2）。实测踩过一次。",
+    "_columns_note": "I_red_in_each / I_red_out_each / I_blue_out 全部照抄文本框（4 位有效数字，W/sq cm）。eta_snlo = I_blue_out / (2*I_red_in_each)。rel_dev_pct = (eta_snlo - eta_pred)/eta_pred * 100。energy_dev = |2*I_red_out_each + I_blue_out - 2*I_red_in_each| / (2*I_red_in_each)，其量级由 4 位显示精度决定，不是物理不守恒。",
     "points": [
-      {"P_each_red_W": 1.0e2, "P_total_W": 2.0e2, "I0_W_per_cm2": 1.765e4, "GammaL": 0.01059, "eta_pred": 1.1208e-4,
-       "I_blue_out_W_per_cm2": 1.978, "eta_snlo": 1.1206e-4, "rel_dev_pct": 0.017, "_status": "DONE 2026-08-07"},
-      {"P_each_red_W": 1.0e3, "P_total_W": 2.0e3, "I0_W_per_cm2": 1.765e5, "GammaL": 0.03348, "eta_pred": 1.1207e-3, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 1.0e4, "P_total_W": 2.0e4, "I0_W_per_cm2": 1.765e6, "GammaL": 0.10586, "eta_pred": 1.1130e-2, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 5.0e4, "P_total_W": 1.0e5, "I0_W_per_cm2": 8.825e6, "GammaL": 0.23671, "eta_pred": 0.05402, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 1.5e5, "P_total_W": 3.0e5, "I0_W_per_cm2": 2.648e7, "GammaL": 0.41000, "eta_pred": 0.15094, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 5.0e5, "P_total_W": 1.0e6, "I0_W_per_cm2": 8.825e7, "GammaL": 0.74857, "eta_pred": 0.40238, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 1.0e6, "P_total_W": 2.0e6, "I0_W_per_cm2": 1.765e8, "GammaL": 1.05865, "eta_pred": 0.61650, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 2.0e6, "P_total_W": 4.0e6, "I0_W_per_cm2": 3.530e8, "GammaL": 1.49716, "eta_pred": 0.81840, "I_blue_out_W_per_cm2": null, "eta_snlo": null},
-      {"P_each_red_W": 4.0e6, "P_total_W": 8.0e6, "I0_W_per_cm2": 7.060e8, "GammaL": 2.11730, "eta_pred": 0.94372, "I_blue_out_W_per_cm2": null, "eta_snlo": null}
+      {"P_each_red_W": 1.0e2, "P_total_W": 2.0e2, "I0_W_per_cm2": 1.765e4, "GammaL": 0.01059, "eta_pred": 1.12077e-4,
+       "I_red_in_each_W_per_cm2": 8.825e3, "I_red_out_each_W_per_cm2": 8.824e3, "I_blue_out_W_per_cm2": 1.978,
+       "eta_snlo": 1.12068e-4, "rel_dev_pct": -0.008, "energy_dev": 1.25e-6, "_status": "DONE 2026-08-07"},
+      {"P_each_red_W": 1.0e3, "P_total_W": 2.0e3, "I0_W_per_cm2": 1.765e5, "GammaL": 0.03348, "eta_pred": 1.11990e-3,
+       "I_red_in_each_W_per_cm2": 8.825e4, "I_red_out_each_W_per_cm2": 8.816e4, "I_blue_out_W_per_cm2": 1.977e2,
+       "eta_snlo": 1.12000e-3, "rel_dev_pct": 0.009, "energy_dev": 1.00e-4, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 1.0e4, "P_total_W": 2.0e4, "I0_W_per_cm2": 1.765e6, "GammaL": 0.10586, "eta_pred": 1.11253e-2,
+       "I_red_in_each_W_per_cm2": 8.825e5, "I_red_out_each_W_per_cm2": 8.727e5, "I_blue_out_W_per_cm2": 1.963e4,
+       "eta_snlo": 1.11218e-2, "rel_dev_pct": -0.031, "energy_dev": 1.70e-5, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 5.0e4, "P_total_W": 1.0e5, "I0_W_per_cm2": 8.825e6, "GammaL": 0.23671, "eta_pred": 0.054019,
+       "I_red_in_each_W_per_cm2": 4.413e6, "I_red_out_each_W_per_cm2": 4.174e6, "I_blue_out_W_per_cm2": 4.766e5,
+       "eta_snlo": 0.054000, "rel_dev_pct": -0.036, "energy_dev": 1.59e-4, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 1.5e5, "P_total_W": 3.0e5, "I0_W_per_cm2": 2.648e7, "GammaL": 0.41000, "eta_pred": 0.150959,
+       "I_red_in_each_W_per_cm2": 1.324e7, "I_red_out_each_W_per_cm2": 1.124e7, "I_blue_out_W_per_cm2": 3.996e6,
+       "eta_snlo": 0.150906, "rel_dev_pct": -0.035, "energy_dev": 1.51e-4, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 5.0e5, "P_total_W": 1.0e6, "I0_W_per_cm2": 8.825e7, "GammaL": 0.74857, "eta_pred": 0.402397,
+       "I_red_in_each_W_per_cm2": 4.413e7, "I_red_out_each_W_per_cm2": 2.637e7, "I_blue_out_W_per_cm2": 3.551e7,
+       "eta_snlo": 0.402334, "rel_dev_pct": -0.016, "energy_dev": 1.13e-4, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 1.0e6, "P_total_W": 2.0e6, "I0_W_per_cm2": 1.765e8, "GammaL": 1.05865, "eta_pred": 0.616487,
+       "I_red_in_each_W_per_cm2": 8.825e7, "I_red_out_each_W_per_cm2": 3.385e7, "I_blue_out_W_per_cm2": 1.088e8,
+       "eta_snlo": 0.616431, "rel_dev_pct": -0.009, "energy_dev": 0.0,
+       "eta_snlo_from_dat_6digit": 0.616435,
+       "_status": "DONE 2026-08-08 —— 该点另有 .DAT 存档，6 位精度 eta=0.616435"},
+      {"P_each_red_W": 2.0e6, "P_total_W": 4.0e6, "I0_W_per_cm2": 3.530e8, "GammaL": 1.49716, "eta_pred": 0.818386,
+       "I_red_in_each_W_per_cm2": 1.765e8, "I_red_out_each_W_per_cm2": 3.206e7, "I_blue_out_W_per_cm2": 2.889e8,
+       "eta_snlo": 0.818414, "rel_dev_pct": 0.003, "energy_dev": 5.67e-5, "_status": "DONE 2026-08-08"},
+      {"P_each_red_W": 4.0e6, "P_total_W": 8.0e6, "I0_W_per_cm2": 7.060e8, "GammaL": 2.11730, "eta_pred": 0.943712,
+       "I_red_in_each_W_per_cm2": 3.530e8, "I_red_out_each_W_per_cm2": 1.988e7, "I_blue_out_W_per_cm2": 6.663e8,
+       "eta_snlo": 0.943768, "rel_dev_pct": 0.006, "energy_dev": 8.50e-5, "_status": "DONE 2026-08-08"}
     ],
+    "scan_result_2026_08_08": {
+      "points_completed": 9,
+      "max_abs_rel_dev_pct": 0.036,
+      "eta_range_covered": "1.12e-4 -> 0.944（跨 4 个数量级，从无耗尽极限一直到深度耗尽）",
+      "_conclusion": [
+        "eta = tanh^2(sqrt(I_total/S_o)) 在整个范围内与 SNLO 吻合到 <0.04%。",
+        "无耗尽端（前 3 点）锁死简并因子与绝对归一化；",
+        "深度耗尽端（后 4 点，GammaL 0.75~2.12）锁死耗尽项 —— tanh^2 的饱和形状正确，",
+        "没有出现 sqrt(2) 或 2 倍的系统性偏差。",
+        "残余 0.03% 量级的偏差与 4 位文本框读数的舍入一致，不构成物理分歧。",
+        "注意 GammaL=2.12 那点 SNLO 给 0.9438 而 tanh^2 给 0.9437，两者仍一致 ——",
+        "说明该区间尚未出现明显反转（back-conversion），tanh^2 依然适用。"
+      ]
+    },
     "_eta_definition": "eta_snlo = 'Out on-axis irr.' 的蓝波列 / ('In on-axis pk. irr.' 的 red1 + red2 两列之和)。约定写死在这里，别让它在代码和 fixture 之间漂移。",
     "output_text_box_format": {
       "_note": "PW-mix-LP 运行后左下文本框打印三行，列顺序均为 red1 / red2 / blue",
@@ -97,12 +144,33 @@
   "convergence_check": {
     "_what": "路线图第 2 步第一层第 5 条：dz 减半，结果变化 <0.1%",
     "point_P_each_red_W": 1.0e6,
-    "eta_at_300_z_steps": null,
-    "eta_at_600_z_steps": null,
-    "relative_change": null
+    "eta_at_300_z_steps": 0.616435,
+    "eta_at_600_z_steps": 0.616435,
+    "relative_change": 0.0,
+    "criterion": "< 1e-3",
+    "verdict": "PASS",
+    "_precision_note": [
+      "两个 eta 取自 PWMIX_LP.DAT（6 位有效数字），不是文本框（4 位）——",
+      "文本框两次都给 1.088E8，只能把变化量约束到 <1e-3，正好卡在验收阈值上，无法定论。",
+      ".DAT 的 6 位读数给出两次逐位相同，relative_change 在 6 位精度下严格为 0。",
+      "计算方式：eta = 末行 I_blue / 首行 (I_red1 + I_red2)。"
+    ],
+    "_status": "DONE 2026-08-08"
+  },
+
+  "dat_archive": {
+    "_note": ".DAT 是 PW-mix-LP 的 z 分辨输出，6 位有效数字，比文本框（4 位）精确得多。每次 Run 会覆盖 C:\\SNLO\\PWMIX_LP.DAT，所以只对需要高精度的点存档。",
+    "dat_columns": ["z_mm", "I_red1_W_per_m2", "I_red2_W_per_m2", "I_blue_W_per_m2", "phase_red1_rad", "phase_red2_rad", "phase_blue_rad"],
+    "_units_warning": "第 2-4 列是 W/sq m，文本框是 W/sq cm，差 1e4。",
+    "files": [
+      {"name": "pwmixlp_lbo_shg1064_1p0E6_300z.dat", "P_each_red_W": 1.0e6, "n_z_steps": 300, "rows": 301, "eta": 0.616435,
+       "energy_conservation_dev": 3.4e-6, "_dev_note": "受 6 位输出舍入限制，非物理不守恒"},
+      {"name": "pwmixlp_lbo_shg1064_1p0E6_600z.dat", "P_each_red_W": 1.0e6, "n_z_steps": 600, "rows": 601, "eta": 0.616435}
+    ]
   },
 
   "single_pulse_shortcut": {
+    "_STATUS": "未执行 —— 本轮 9 个点全部是 cw（脉宽=0）。下面这个脉冲技巧尚待验证，dat_archive 里的两个 .DAT 都不是脉冲运行的产物，别混用。",
     "_idea": [
       "PW-mix-LP 忽略群速度，每个时间片彼此独立传播。",
       "所以跑一次高斯脉冲输入（pulse duration 设成非 0），PWMIX_LP.DAT 里的",
