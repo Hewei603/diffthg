@@ -155,3 +155,25 @@ def n_e_xy(wavelength, phi, T=T_REF, sellmeier="snlo"):
     s2 = jnp.sin(phi) ** 2
     c2 = jnp.cos(phi) ** 2
     return 1.0 / jnp.sqrt(s2 / nx**2 + c2 / ny**2)
+
+
+# --- YZ-plane propagation (Type II interactions in this project) -------------
+# k direction (0, sin theta, cos theta), theta measured from z toward y.
+# o wave polarized along x: n_o = nx.
+# e wave polarized in the YZ plane, perpendicular to k, direction
+# (0, cos theta, -sin theta); from the index ellipsoid:
+#     1/n_e(theta)^2 = cos^2(theta)/ny^2 + sin^2(theta)/nz^2
+
+def n_o_yz(wavelength, T=T_REF, sellmeier="snlo"):
+    """o-wave index for YZ-plane propagation (= nx).  wavelength SI [m], T [K]."""
+    return n_lbo(wavelength, "x", T=T, sellmeier=sellmeier)
+
+
+def n_e_yz(wavelength, theta, T=T_REF, sellmeier="snlo"):
+    """e-wave index for YZ-plane propagation.  theta [rad] from z toward y.
+    Differentiable w.r.t. theta, T, wavelength."""
+    ny = n_lbo(wavelength, "y", T=T, sellmeier=sellmeier)
+    nz = n_lbo(wavelength, "z", T=T, sellmeier=sellmeier)
+    s2 = jnp.sin(theta) ** 2
+    c2 = jnp.cos(theta) ** 2
+    return 1.0 / jnp.sqrt(c2 / ny**2 + s2 / nz**2)

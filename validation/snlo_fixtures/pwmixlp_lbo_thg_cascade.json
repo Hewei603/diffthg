@@ -1,0 +1,73 @@
+{
+  "_what": "Cascade THG oracle case (gate-2 layer 2, case 2): SNLO PW-mix-LP stage 2 (SFG 1064+532->354.7) chained from the archived stage-1 run; benchmarks cascade_cw end to end",
+  "_source": "SNLO v80 PW-mix-LP; stage 1 = the archived 1.0e6 W/beam SHG run (pwmixlp_lbo_shg1064_1p0E6_300z.dat), no re-run needed",
+  "_recorded_by": null,
+  "_recorded_on": null,
+
+  "_how_to_run": [
+    "Only ONE new SNLO run is needed: the SFG stage. Stage 1 is already archived.",
+    "Stage-2 inputs below were computed from the FINAL ROW of the stage-1 .DAT",
+    "(6 significant digits): I_red_each(L) = 3.38515E11, I_blue(L) = 1.08806E12 W/m^2.",
+    "The physical residual 1064 is the sum of the two formal red beams:",
+    "I_1064 = 2 x 3.38515E11 = 6.77030E11 W/m^2; the 532 input is 1.08806E12 W/m^2.",
+    "Powers for the form (d = 1 mm FWHM): P = I * pi*d^2/(4 ln2) = I[W/m^2] * 1.1330900E-6.",
+    "",
+    "PW-mix-LP form, stage 2 (everything else exactly as the SHG scan config):",
+    "  Wavelengths (nm): red1 = 1064, red2 = 532, blue = 354.6667",
+    "  Indexes of refraction: 1.60538 / 1.60538 / 1.60538",
+    "  Phases at input (rad): 0 / 0 / 0",
+    "    (SNLO's stage-1 blue leaves with phase pi/2, but the SFG blue starts from",
+    "     zero so conversion is phase-invariant; 0 is fine. Record what was used.)",
+    "  Both face reflectivities, crystal loss: 0",
+    "  Energy (J) or Power (W): red1 = 7.67136E5, red2 = 1.23287E6, blue = 0",
+    "  Pulse duration (fwhm ns): 0 / 0 / 0   (cw -- power in WATTS; the units trap)",
+    "  Beam diam. (fwhm mm): 1 / 1 / 1",
+    "  Crystal length = 10 mm, Deff = 1 pm/V, Delta k = 0, # of z steps = 300",
+    "",
+    "Read the output text box (3 rows x 3 cols, red1/red2/blue) and fill 'outputs'.",
+    "Copy C:\\SNLO\\PWMIX_LP.DAT here as pwmixlp_lbo_thg_cascade_stage2_300z.dat",
+    "and fill dat_archive."
+  ],
+
+  "stage1_reference": {
+    "file": "pwmixlp_lbo_shg1064_1p0E6_300z.dat",
+    "final_row_W_per_m2": {"I_red_each": 3.38515e11, "I_blue": 1.08806e12},
+    "input_total_W_per_m2": 1.765084e12,
+    "eta_shg_6digit": 0.616435
+  },
+
+  "stage2_inputs": {
+    "I_1064_W_per_m2": 6.77030e11,
+    "I_532_W_per_m2": 1.08806e12,
+    "P_red1_W": 7.67136e5,
+    "P_red2_W": 1.23287e6,
+    "_precision_note": "Powers carry the .DAT's 6 significant digits; entering them to 6 digits keeps chaining error ~1e-6, far below the comparison threshold."
+  },
+
+  "outputs": {
+    "I_red1_out_W_per_cm2": null,
+    "I_red2_out_W_per_cm2": null,
+    "I_blue_out_W_per_cm2": null,
+    "eta_stage2": null,
+    "_eta_stage2_def": "I_blue_out / (I_red1_in + I_red2_in), all from the text box (W/sq cm)",
+    "eta_thg_total": null,
+    "_eta_thg_total_def": "I_blue_out(stage2) [W/sq cm] * 1e4 / 1.765084e12 [W/m^2] -- 355 output over the ORIGINAL stage-1 pump input"
+  },
+
+  "diffthg_prediction_2026_08_08": {
+    "_note": "Computed BEFORE the SNLO run with the normalization-locked solver (commit 05bb327). This is the number under test; do not adjust inputs to chase it (iron rule 1).",
+    "eta_stage2": 0.839045,
+    "eta_thg_total_chained": 0.839048,
+    "eta_thg_total_full_cascade": 0.839042,
+    "stage2_out_W_per_m2": {"I_1064": 1.833666e11, "I_532": 1.007333e11, "I_355": 1.480990e12},
+    "_consistency": "full-chain cascade_cw vs stage-2-fed-by-SNLO-stage-1 agree to 7e-6 -- the interface bookkeeping is internally consistent"
+  },
+
+  "dat_archive": {
+    "file": null,
+    "n_z_steps": 300,
+    "_note": "z-resolved stage-2 profiles enable the 301-row cascade overlay test"
+  },
+
+  "snlo_version": "v80"
+}

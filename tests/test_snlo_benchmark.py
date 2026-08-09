@@ -102,3 +102,32 @@ def test_convergence_matches_snlo_pair():
     eta_300, _ = _solve_point(1.0e6, nz=300)
     eta_600, _ = _solve_point(1.0e6, nz=600)
     assert abs(eta_300 - eta_600) / eta_600 < 1e-9
+
+
+# ------------------------------------------------- cascade THG case (case 2) ----
+
+CASCADE_CASE = json.loads(
+    (FIXTURES / "pwmixlp_lbo_thg_cascade.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.skipif(CASCADE_CASE["outputs"]["eta_stage2"] is None,
+                    reason="awaiting SNLO stage-2 run (see fixture _how_to_run)")
+def test_cascade_thg_vs_snlo():
+    """Full-cascade THG efficiency vs the chained SNLO two-stage oracle.
+
+    Our prediction (recorded in the fixture before the SNLO run):
+    eta_stage2 = 0.839045, eta_thg_total = 0.83904.
+    """
+    from diffthg.cascade import cascade_cw
+
+    n = jnp.array([N_ALL] * 3)
+    kap_sfg = kappas(jnp.array([OM1, 2 * OM1, 3 * OM1]), n, D_EFF)
+    i_pump = CASCADE_CASE["stage1_reference"]["input_total_W_per_m2"]
+    a_pump = intensity_to_field(i_pump, N_ALL)
+    _, y_sfg = cascade_cw(a_pump, L, L, 0.0, 0.0, KAP, kap_sfg, n, n,
+                          nz1=2000, nz2=2000)
+    i355 = 2.0 * N_ALL * EPSILON_0 * C_LIGHT * float(jnp.abs(y_sfg[2]) ** 2)
+    eta_total = i355 / i_pump
+    ref = CASCADE_CASE["outputs"]["eta_thg_total"]
+    rel = abs(eta_total - ref) / ref
+    assert rel < 1.5e-3, f"eta_THG {eta_total:.6f} vs SNLO-chained {ref:.6f}, rel {rel:.2e}"
