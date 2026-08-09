@@ -1,5 +1,27 @@
 # DiffTHG validation log
 
+**2026-08-09 — THE HEADLINE CLAIM DOES NOT SURVIVE A FAIR BASELINE.**
+The "6.4x (ps) / 15x (fs) over textbook design" results were measured against
+a strawman: CW-optimal lengths with tau = 0, i.e. a design that ignores GVM
+walkoff entirely. Re-measured against a COMPETENT hand design (compensate
+walkoff with tau = -walkoff/2, then sequential 1-D scans of tau, L1, L2 at
+dk = 0 -- what any engineer would actually do):
+  ps:  strawman 0.0259 | tau-compensated alone 0.1719 | sequential hand 0.1780
+       | joint gradient optimum 0.1782  ->  gain over hand design = 1.00x
+  fs:  strawman 0.0022 | sequential hand 0.0316 | joint optimum 0.0322
+       ->  gain = 1.02x (the large detunings dk1=+350/dk2=-170 buy only 2%)
+Conclusion: for this design class the landscape is BENIGN -- sequential
+one-at-a-time hand tuning reaches the global optimum. This triggers the
+roadmap's Day-12 pivot condition (<5% gain over textbook design => move the
+paper's emphasis to the validated open tool + tolerance analysis, and report
+the benign-landscape finding as the honest result). It is consistent with the
+independent observation that TPE matches gradient ascent at 5D.
+What the optimizer still uniquely provides: PROOF that hand tuning is
+near-optimal here (previously an assumption), the flat-direction/basin
+structure, and the derivative-based tolerance analysis.
+Scripts: scratchpad fair_baseline.py / fair_baseline_fs.py (to be promoted
+into examples/ when the paper is reframed).
+
 **2026-08-08 — THE factor-2 catch (gate 2 doing its job).** First
 DiffTHG-vs-SNLO absolute comparison failed all 9 points with a clean
 signature: undepleted eta exactly 4x low, and our eta(4 MW) == SNLO's
