@@ -112,3 +112,58 @@ def test_optimizer_rediscovers_beneficial_detuning():
     # symmetric optima
     assert found[0][0] > 0 and found[1][0] < 0
     assert abs(abs(found[0][0]) - abs(found[1][0])) < 2.0
+
+
+def test_joint_optimization_beats_naive_ps_design():
+    """Joint {L1, L2, dk1, dk2, tau} optimization of the ps pulsed cascade.
+
+    The naive textbook design (CW-optimal L1 = 13.65 mm, L2 = 20 mm, perfect
+    phase matching, zero delay) collapses to eta = 2.6% under GVM walkoff.
+    Joint gradient ascent finds the walk-through configuration -- launch the
+    532 early (tau ~ -3 ps) so it sweeps across the 1064 during the 4.5 ps
+    stage-2 walkoff -- reaching eta = 17.8%: a 6.4x gain (measured 2026-08-09,
+    4 random starts all converge to eta = 0.1782, L1* = 15.59 mm; L2 is a
+    flat direction at the optimum, spread 19.5-21.3 mm at identical eta).
+    """
+    from diffthg.cascade import cascade_pulse, thg_efficiency_pulse
+    from diffthg.solvers.pw_pulse import gaussian_pulse, time_grid
+
+    db1_shg = jnp.array([0.0, 0.0, (1.639 - 1.626) / C_LIGHT])
+    b2_shg = jnp.array([16.6e-27, 16.6e-27, 87.3e-27])
+    db1_sfg = jnp.array([0.0, (1.647 - 1.581) / C_LIGHT, (1.666 - 1.581) / C_LIGHT])
+    b2_sfg = jnp.array([17.8e-27, 88.5e-27, 141.6e-27])
+    t, dt = time_grid(256, 30e-12)
+    a0 = gaussian_pulse(t, 1e-12, 1.25e7)
+    l_max, dk_scale, tau_scale = 0.030, 200.0, 2e-12
+
+    def eta_ps(L1, L2p, dk1, dk2, tau):
+        _, y2 = cascade_pulse(a0, L1, L2p, dk1, dk2, KAP_SHG, KAP_SFG,
+                              NS_SHG, NS_SFG, db1_shg, b2_shg, db1_sfg, b2_sfg,
+                              dt, tau=tau, nz1=100, nz2=100)
+        return thg_efficiency_pulse(a0, y2, N1, N3)
+
+    eta_naive = float(eta_ps(0.01365, 0.020, 0.0, 0.0, 0.0))
+    assert eta_naive < 0.05          # walkoff really does wreck the naive design
+
+    def unpack(u):
+        return (bounded(u[0], l_max), bounded(u[1], l_max),
+                dk_scale * u[2], dk_scale * u[3], tau_scale * u[4])
+
+    f = lambda u: eta_ps(*unpack(u))
+    results = []
+    for u0 in (
+        jnp.array([float(bounded_inv(jnp.asarray(0.010), l_max)),
+                   float(bounded_inv(jnp.asarray(0.010), l_max)), 0.1, 0.1, -0.2]),
+        jnp.array([float(bounded_inv(jnp.asarray(0.020), l_max)),
+                   float(bounded_inv(jnp.asarray(0.015), l_max)), -0.2, 0.2, 0.3]),
+    ):
+        u_b, f_b, _ = adam_maximize(f, u0, lr=0.08, steps=250)
+        results.append((f_b, unpack(u_b)))
+
+    etas = [r[0] for r in results]
+    assert min(etas) > 0.16, f"joint optimum not reached: {etas}"
+    assert max(etas) - min(etas) < 1e-3, f"starts disagree: {etas}"
+    assert min(etas) > 5.0 * eta_naive
+    for _, (L1s, _, _, _, taus) in results:
+        assert 0.014 < float(L1s) < 0.017
+        assert float(taus) < -1.5e-12, "walk-through pre-delay not found"
