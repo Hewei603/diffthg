@@ -33,6 +33,8 @@ this directory for archival.
 | `pwmixlp_lbo_shg1064.json` | PW-mix-LP | SHG efficiency curve — **all 9 points done 2026-08-08**, agreement <0.036% over eta = 1.1e-4 … 0.944; degeneracy factor *and* depletion term locked; dz convergence PASS |
 | `pwmixlp_lbo_shg1064_1p0E6_300z.dat` | PW-mix-LP | Raw z-resolved output at 1.0e6 W/beam, 300 z steps (6 significant digits) |
 | `pwmixlp_lbo_shg1064_1p0E6_600z.dat` | PW-mix-LP | Same point at 600 z steps — the convergence-check pair |
+| `pwmixlp_lbo_thg_cascade.json` | PW-mix-LP | Cascade THG stage 2 (SFG 1064+532→354.7), chained from the stage-1 `.DAT` — **run 2026-08-08, PASS**, all compared quantities within 0.06%, Manley-Rowe spread 2.4e-6 |
+| `pwmixlp_lbo_thg_cascade_stage2_300z.dat` | PW-mix-LP | Raw z-resolved stage-2 output, 301 rows (6 significant digits) |
 | `qmix_refind_raw.txt` | Ref. Ind. | Raw output of the user's 2026-08-07 run (archived 任务1.txt) |
 | `qmix_phasematch_raw.txt` | Qmix | Raw output of the user's 2026-08-07 run (archived 任务2.txt) |
 | `qmix_phasematch_lbo.json` | Qmix | Full parameter table for all four interactions (SHG/SFG × Type I/II), for cascade configuration trade-offs |

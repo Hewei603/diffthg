@@ -131,3 +131,29 @@ def test_cascade_thg_vs_snlo():
     ref = CASCADE_CASE["outputs"]["eta_thg_total"]
     rel = abs(eta_total - ref) / ref
     assert rel < 1.5e-3, f"eta_THG {eta_total:.6f} vs SNLO-chained {ref:.6f}, rel {rel:.2e}"
+
+
+@pytest.mark.skipif(CASCADE_CASE["dat_archive"]["file"] is None,
+                    reason="awaiting SNLO stage-2 .DAT archive")
+def test_cascade_stage2_z_profile_vs_snlo_dat():
+    """z-resolved SFG-stage profiles vs the archived stage-2 .DAT.
+
+    Nondegenerate deep-depletion case: two distinct red wavelengths, unequal
+    inputs, the 532 ~91% consumed.  All 301 rows, all three fields.
+    """
+    dat = np.loadtxt(FIXTURES / CASCADE_CASE["dat_archive"]["file"])
+    assert dat.shape == (301, 7)
+
+    s2 = CASCADE_CASE["stage2_inputs"]
+    a1 = intensity_to_field(s2["I_1064_W_per_m2"], N_ALL)
+    a2 = intensity_to_field(s2["I_532_W_per_m2"], N_ALL)
+    kap_sfg = kappas(jnp.array([OM1, 2 * OM1, 3 * OM1]),
+                     jnp.array([N_ALL] * 3), D_EFF)
+    traj = solve_three_wave_trajectory(
+        jnp.array([a1 + 0j, a2 + 0j, 0j]), L, 0.0, kap_sfg, nz=300)
+    i_ours = 2.0 * N_ALL * EPSILON_0 * C_LIGHT * jnp.abs(traj) ** 2
+
+    scale = dat[0, 1] + dat[0, 2]
+    for col, name in ((1, "1064"), (2, "532"), (3, "355")):
+        dev = np.max(np.abs(np.asarray(i_ours[:, col - 1]) - dat[:, col])) / scale
+        assert dev < 1e-4, f"{name}: max profile deviation {dev:.2e} of input"

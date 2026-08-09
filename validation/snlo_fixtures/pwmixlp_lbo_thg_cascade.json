@@ -1,8 +1,8 @@
 {
   "_what": "Cascade THG oracle case (gate-2 layer 2, case 2): SNLO PW-mix-LP stage 2 (SFG 1064+532->354.7) chained from the archived stage-1 run; benchmarks cascade_cw end to end",
   "_source": "SNLO v80 PW-mix-LP; stage 1 = the archived 1.0e6 W/beam SHG run (pwmixlp_lbo_shg1064_1p0E6_300z.dat), no re-run needed",
-  "_recorded_by": null,
-  "_recorded_on": null,
+  "_recorded_by": "SNLO GUI driven by a UI Automation script (see _automation_note in pwmixlp_lbo_shg1064.json)",
+  "_recorded_on": "2026-08-08",
 
   "_how_to_run": [
     "Only ONE new SNLO run is needed: the SFG stage. Stage 1 is already archived.",
@@ -45,13 +45,79 @@
   },
 
   "outputs": {
-    "I_red1_out_W_per_cm2": null,
-    "I_red2_out_W_per_cm2": null,
-    "I_blue_out_W_per_cm2": null,
-    "eta_stage2": null,
+    "_form_state_verified_before_run": {
+      "Wavelengths (nm)": ["1064", "532", "354.6667"],
+      "Indexes of refraction": ["1.60538", "1.60538", "1.60538"],
+      "Phases at input (rad)": ["0", "0", "0"],
+      "Input face reflectivity": ["0", "0", "0"],
+      "Output face reflectivity": ["0", "0", "0"],
+      "Crystal loss (1/mm)": ["0.00E0", "0.00E0", "0.00E0"],
+      "Energy (J) or Power (W)": ["7.67136E5", "1.23287E6", "0"],
+      "Pulse duration (fwhm ns)": ["0", "0", "0"],
+      "Beam diam. (fwhm mm)": ["1", "1", "1"],
+      "Crystal length (mm)": "10",
+      "Deff (pm/V)": "1",
+      "Delta k (1/mm)": "0",
+      "# of z steps": "300",
+      "_note": "Read back from the live form through UIA immediately before clicking Run, not transcribed from intent."
+    },
+
+    "I_red1_in_W_per_cm2": 6.770e7,
+    "I_red2_in_W_per_cm2": 1.088e8,
+    "_in_check": "Text-box inputs reproduce stage2_inputs (6.77030e11 / 1.08806e12 W/m^2) to displayed precision -- the power->irradiance chaining is correct.",
+
+    "I_red1_out_W_per_cm2": 1.834e7,
+    "I_red2_out_W_per_cm2": 1.008e7,
+    "I_blue_out_W_per_cm2": 1.481e8,
+    "S_o_W_per_cm2": 7.875e7,
+    "_S_o_check": "ours 7.8735e7 (eps0*c*lam1*lam2*n^3/(8 pi^2 deff^2 L^2) with lam1=1064, lam2=532 nm) vs SNLO 7.875e7 -> -0.019%. Confirms deff=1 pm/V and L=10 mm were actually in effect for the SFG stage too.",
+
+    "eta_stage2": 0.839093,
     "_eta_stage2_def": "I_blue_out / (I_red1_in + I_red2_in), all from the text box (W/sq cm)",
-    "eta_thg_total": null,
-    "_eta_thg_total_def": "I_blue_out(stage2) [W/sq cm] * 1e4 / 1.765084e12 [W/m^2] -- 355 output over the ORIGINAL stage-1 pump input"
+    "eta_thg_total": 0.839054,
+    "_eta_thg_total_def": "I_blue_out(stage2) [W/sq cm] * 1e4 / 1.765084e12 [W/m^2] -- 355 output over the ORIGINAL stage-1 pump input",
+
+    "_raw_text_box": [
+      "In on-axis pk. irr.  (W/sq cm) =    6.770E7    1.088E8    0.000E0",
+      "Out on-axis irr.     (W/sq cm) =    1.834E7    1.008E7    1.481E8",
+      "S_o (W/sq cm)                  =    7.875E7"
+    ]
+  },
+
+  "verification_2026_08_08": {
+    "_verdict": "PASS -- every compared quantity agrees to <=0.06%, most to <0.02%.",
+    "vs_prediction": {
+      "eta_stage2":                  {"pred": 0.839045, "snlo": 0.839093, "dev_pct":  0.0058},
+      "eta_thg_total_chained":       {"pred": 0.839048, "snlo": 0.839054, "dev_pct":  0.0007},
+      "eta_thg_total_full_cascade":  {"pred": 0.839042, "snlo": 0.839054, "dev_pct":  0.0014},
+      "I_1064_out_W_per_m2":         {"pred": 1.833666e11, "snlo": 1.833960e11, "dev_pct":  0.0160},
+      "I_532_out_W_per_m2":          {"pred": 1.007333e11, "snlo": 1.007910e11, "dev_pct":  0.0573},
+      "I_355_out_W_per_m2":          {"pred": 1.480990e12, "snlo": 1.480900e12, "dev_pct": -0.0061}
+    },
+    "_pred_source": "diffthg_prediction_2026_08_08, computed BEFORE this run (commit 05bb327). No input was adjusted after seeing the SNLO numbers (iron rule 1).",
+    "_dev_note": "The three per-field deviations use the .DAT's 6 digits on the SNLO side. I_532 carries the largest relative deviation (0.057%) simply because it is the most depleted field (1.088e12 -> 1.008e11, ~91% consumed), so it has the least significance left; its absolute residual is the smallest of the three.",
+
+    "internal_consistency_from_dat": {
+      "energy_conservation": {"value": -1.70e-6, "_def": "(I_1064+I_532+I_355)_out / (I_1064+I_532)_in - 1", "_note": "at the 6-digit output rounding floor, not a physical non-conservation"},
+      "manley_rowe": {
+        "photon_flux_arb": {"consumed_1064": 5.252266e5, "consumed_532": 5.252271e5, "created_355": 5.252259e5},
+        "max_rel_spread": 2.36e-6,
+        "_def": "n_j proportional to I_j * lambda_j; the three must be equal for a 1064 + 532 -> 355 SFG",
+        "_why_it_matters": "This is an independent check that SNLO's stage 2 really is the SFG process we think it is, and that our red1/red2/blue column assignment is right -- it would fail loudly if the 1064 and 532 roles were swapped."
+      }
+    },
+
+    "_what_this_locks": [
+      "Stage 1 (SHG, degenerate red1=red2) was already benchmarked over 9 points.",
+      "This run adds the NON-degenerate case: two distinct red wavelengths with",
+      "unequal input irradiances, in deep depletion (532 is ~91% consumed).",
+      "So the coupled-wave normalization is now pinned in both the degenerate and",
+      "the non-degenerate branch -- a 1/2 factor hiding only in the degenerate",
+      "special case would have shown up as a discrepancy in one but not the other.",
+      "It also validates the cascade INTERFACE: stage-1 .DAT final row -> stage-2",
+      "input powers, including the 'physical 1064 = sum of the two formal red beams'",
+      "bookkeeping, which is exactly where a cascade is easiest to get wrong."
+    ]
   },
 
   "diffthg_prediction_2026_08_08": {
@@ -64,9 +130,16 @@
   },
 
   "dat_archive": {
-    "file": null,
+    "file": "pwmixlp_lbo_thg_cascade_stage2_300z.dat",
     "n_z_steps": 300,
-    "_note": "z-resolved stage-2 profiles enable the 301-row cascade overlay test"
+    "rows": 301,
+    "_note": "z-resolved stage-2 profiles enable the 301-row cascade overlay test",
+    "columns": ["z_mm", "I_red1_W_per_m2", "I_red2_W_per_m2", "I_blue_W_per_m2", "phase_red1_rad", "phase_red2_rad", "phase_blue_rad"],
+    "_units_warning": "Columns 2-4 are W/sq m; the text box is W/sq cm. Factor 1e4.",
+    "first_row_W_per_m2": {"I_1064": 6.770300e11, "I_532": 1.088060e12, "I_355": 1.0e-100},
+    "final_row_W_per_m2": {"I_1064": 1.833960e11, "I_532": 1.007910e11, "I_355": 1.480900e12},
+    "_seed_note": "SNLO seeds the unpopulated wave with 1.0E-100 W/m^2 rather than exact zero; treat row 0 of the blue column as zero.",
+    "_phase_note": "The blue phase settles at 1.57080 rad = pi/2 relative to the reds, the same as in the stage-1 .DAT."
   },
 
   "snlo_version": "v80"
