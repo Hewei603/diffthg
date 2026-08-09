@@ -91,6 +91,38 @@ def temperature_acceptance(dk_fn, angle_pm, T=T_REF, L=0.01, **kw):
     return TWO_PI / (L * jnp.abs(g))
 
 
+def solve_ncpm_temperature(dk_fn, lo=300.0, hi=500.0, tol=1e-9, **kw):
+    """Bisect dk_fn(angle=0, T) = 0 for the noncritical phase-matching
+    temperature [K].
+
+    Caveat: the linear dn/dT model is pinned by SNLO only near room
+    temperature; extrapolating ~140 K to the LBO NCPM point yields 163.7 C
+    vs the vendor-quoted 148 C -- a known limit of the linear thermo-optic
+    model, not of the machinery (digital-twin calibration target)."""
+    flo = float(dk_fn(0.0, T=lo, **kw))
+    fhi = float(dk_fn(0.0, T=hi, **kw))
+    assert flo * fhi < 0, "no NCPM root in bracket"
+    while hi - lo > tol:
+        mid = 0.5 * (lo + hi)
+        if flo * float(dk_fn(0.0, T=mid, **kw)) <= 0:
+            hi = mid
+        else:
+            lo = mid
+            flo = float(dk_fn(0.0, T=lo, **kw))
+    return 0.5 * (lo + hi)
+
+
+def angular_acceptance_ncpm(dk_fn, T, L=0.01, **kw):
+    """Full angular width [rad] at a noncritical point where dDk/dangle = 0:
+    |Dk| = |d2Dk/dangle2|/2 * dangle^2 sweeping to 2pi/L gives
+
+        full_width = 2 * sqrt(4 pi / (L |d2Dk/dangle2|))
+
+    The second derivative is one nested jax.grad -- no finite differencing."""
+    g2 = jax.grad(jax.grad(lambda a: dk_fn(a, T=T, **kw)))(0.0)
+    return 2.0 * jnp.sqrt(4.0 * jnp.pi / (L * jnp.abs(g2)))
+
+
 # ------------------------------------------------------------- walkoff ----
 
 def walkoff_e_xy(wavelength, phi, T=T_REF):
