@@ -7,7 +7,19 @@ Delta_k = k3 - k1 - k2):
     dA2/dz = i * kappa2 * A3 * conj(A1) * exp(+i Dk z)
     dA3/dz = i * kappa3 * A1 * A2      * exp(-i Dk z)
 
-    kappa_j = omega_j * d_eff / (n_j * c)     [kappa_j * A has dimension 1/m]
+    kappa_j = 2 * omega_j * d_eff / (n_j * c)     [kappa_j * A has dimension 1/m]
+
+The factor 2 in kappa is NOT optional.  With the community definition
+d = chi2/2 (SNLO's d_eff, pm/V tables, Boyd) and our field convention
+E = A exp(i(kz - wt)) + c.c., the SFG polarization is P(w3) = 4 eps0 d A1 A2
+(cross term of E^2 contributes 2, chi2 = 2d contributes 2), and SVEA gives
+dA3/dz = 2i (w3 d / n3 c) A1 A2 exp(-i Dk z) -- cf. Boyd, Nonlinear Optics,
+Sec. 2.2.  Locked empirically 2026-08-08 against the SNLO PW-mix-LP absolute
+scan (tests/test_snlo_benchmark.py): without the 2, our undepleted efficiency
+is exactly 4x low and our eta(4 MW) equals SNLO's eta(1 MW) -- the signature
+of Gamma being 2x small.  With it, all 9 points agree to <0.1% and
+Gamma^2 = 8 pi^2 d^2 I_total / (eps0 c n^3 lam1^2) (the S_o formula verified
+against SNLO to 0.017%) is reproduced algebraically exactly.
 
 Conservation laws (exact properties of this ODE; the analytic tests use them
 to accept the integrator):
@@ -45,11 +57,15 @@ from ..constants import C_LIGHT
 
 
 def kappas(omegas, ns, d_eff):
-    """kappa_j = omega_j d_eff / (n_j c).  omegas [rad/s], ns dimensionless,
-    d_eff [m/V]."""
+    """kappa_j = 2 omega_j d_eff / (n_j c).  omegas [rad/s], ns dimensionless,
+    d_eff [m/V] in the d = chi2/2 convention (SNLO / pm/V tables).
+
+    The factor 2 carries the chi2 = 2 d_eff conversion into the coupled
+    equations; see the module docstring for the derivation and the SNLO
+    absolute-scale lock (2026-08-08)."""
     omegas = jnp.asarray(omegas)
     ns = jnp.asarray(ns)
-    return omegas * d_eff / (ns * C_LIGHT)
+    return 2.0 * omegas * d_eff / (ns * C_LIGHT)
 
 
 def _rhs(z, y, kap, delta_k):
@@ -84,6 +100,27 @@ def solve_three_wave(a0, L, delta_k, kap, nz=2000):
 
     y_final, _ = jax.lax.scan(step, a0, jnp.arange(nz))
     return y_final
+
+
+def solve_three_wave_trajectory(a0, L, delta_k, kap, nz=2000):
+    """Like solve_three_wave, but returns the full z evolution: shape
+    (nz+1, 3), row m = A(m * L/nz).  Same RK4 discretization (docstring above);
+    used for z-resolved benchmarks against SNLO .DAT output and for figures.
+    """
+    a0 = jnp.asarray(a0, dtype=jnp.complex128)
+    dz = L / nz
+
+    def step(y, m):
+        z = m * dz
+        k1 = _rhs(z, y, kap, delta_k)
+        k2 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k1, kap, delta_k)
+        k3 = _rhs(z + 0.5 * dz, y + 0.5 * dz * k2, kap, delta_k)
+        k4 = _rhs(z + dz, y + dz * k3, kap, delta_k)
+        y_next = y + (dz / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        return y_next, y_next
+
+    _, ys = jax.lax.scan(step, a0, jnp.arange(nz))
+    return jnp.concatenate([a0[None, :], ys], axis=0)
 
 
 def photon_flux_proxy(a, kap):

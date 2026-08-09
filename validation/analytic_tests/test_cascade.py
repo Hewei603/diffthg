@@ -38,7 +38,11 @@ B2_SHG = jnp.array([16.6e-27, 16.6e-27, 87.3e-27])
 DB1_SFG = jnp.array([0.0, (1.647 - 1.581) / C_LIGHT, (1.666 - 1.581) / C_LIGHT])
 B2_SFG = jnp.array([17.8e-27, 88.5e-27, 141.6e-27])
 L1, L2 = 0.01, 0.005
-A_PUMP = 2.5e7    # ~533 MW/cm2 at 1064 (I = 2 n eps0 c |A|^2, n = 1.605): eta_SHG 41%, eta_THG 12.4%
+# Operating point: chosen when kappa lacked its factor 2 (fixed 2026-08-08,
+# see pw_cw.py); halved from 2.5e7 so Gamma*L -- and hence every measured
+# margin in this file (eta figures, tau contrasts, dk2 suppression) -- is
+# bit-for-bit the state it was calibrated in.
+A_PUMP = 1.25e7   # ~133 MW/cm2 at 1064 (I = 2 n eps0 c |A|^2, n = 1.605): eta_SHG 41%, eta_THG 12.4%
 
 
 def _cw(a_pump=A_PUMP, dk1=0.0, dk2=0.0, **kw):

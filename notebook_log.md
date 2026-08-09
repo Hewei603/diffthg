@@ -1,5 +1,20 @@
 # DiffTHG validation log
 
+**2026-08-08 — THE factor-2 catch (gate 2 doing its job).** First
+DiffTHG-vs-SNLO absolute comparison failed all 9 points with a clean
+signature: undepleted eta exactly 4x low, and our eta(4 MW) == SNLO's
+eta(1 MW) — i.e. Gamma 2x small. Root cause: the coupled equations as
+originally written took d_eff as chi2, but SNLO/pm-V-table d_eff is
+chi2/2 (Boyd); the SVEA then carries a factor 2 into each coupling.
+Every prior analytic test was solver-vs-its-own-ODE (deliberately
+normalization-blind) and stayed green throughout. Fix: kappa_j =
+2 w_j d_eff/(n_j c), derivation in pw_cw.py; reconciles algebraically
+exactly with the S_o formula previously verified against SNLO (0.017%).
+After the fix: all 9 points agree to <=3.6e-4 (SNLO's 4-digit rounding
+floor) and the 301-row z-resolved profiles to <=7.2e-5 of input intensity.
+Calibrated test operating points were preserved by halving amplitudes
+where margins had been measured (same Gamma*L); no threshold was loosened.
+
 One row per validation run: date | what | parameters | result | conclusion.
 (This becomes the paper's supplementary material.)
 
@@ -11,6 +26,7 @@ One row per validation run: date | what | parameters | result | conclusion.
 | 2026-08-07 | Phase-matching angle oracle benchmark | Solve XY-plane Type I PM angles with default Sellmeier | SHG: phi=11.6 deg (QMIX 11.6) OK; SFG: phi=37.2 deg (QMIX 37.2) OK; SFG phase indices [1.605,1.622,1.616] reproduced | Materials + phase-matching machinery equivalent to SNLO; QMIX data archived as qmix_phasematch_lbo.json |
 | 2026-08-07 | Tier-A integrator analytic acceptance | RK4+scan; kappa at 1 pm/V, n~1.6, L=10 mm scale | Manley-Rowe residual <1e-10; energy <1e-12; undepleted sinc^2 (complex pointwise, incl. near zero) <1e-6; depleted tanh closed form (gamma L~1.6) err <1e-9; dz halving <1e-3; autodiff vs central diff (d/dDk, d/dL) <1e-6 | Integrator correct and differentiable; SHG degeneracy normalization locked separately (see above) |
 | 2026-08-07 | Tier-B solver analytic acceptance | Strang split-step; QMIX group indices/GDD as dispersion inputs | GVM pure shift complex-pointwise <1e-12 + direction sentinel; GDD complex closed form <1e-10; zero-dispersion reduction to tier A <1e-11; time-integrated MR <1e-10 / energy <1e-12 with dispersion on; ns-limit vs tier A <1e-4; convergence OK; grads wrt Dk/L/tau <1e-6 | Split-step machinery correct and differentiable end-to-end |
+| 2026-08-08 | DiffTHG vs SNLO absolute benchmark (gate-2 layer 2, case 1) | 9-point PW-mix-LP scan + 301-row .DAT, solver-level config (n=1.60538, deff=1 pm/V, L=10mm, Dk=0) | After kappa factor-2 fix: eta agrees <=3.6e-4 at all 9 points (eta 1.1e-4..0.944); z-resolved red/blue profiles <=7.2e-5 of input; blue phase pi/2 matches; nz 300 vs 600 <1e-9 | **Gate-2 layer 2 case 1 PASSED at the oracle's printing precision.** Absolute normalization now locked end to end |
 | 2026-08-08 | Cascade operating point (QMIX params: Type I XY SHG + Type II YZ SFG, L1=10mm, L2=5mm) | A_pump=2.5e7 V/m (~340 MW/cm^2), Dk=0 | eta_SHG=41.4%, eta_THG=12.4%; photon invariant N1+2N2+3N3 drift 6e-15 (CW) / 1.6e-11 (pulsed, detuned+tau); ns-limit pulsed-vs-CW cascade 2.8e-6 | Realistic operating point; index-adapting interface (sqrt(n1/n2)) required — omitting it injects ~2.5% intensity error |
 | 2026-08-08 | tau walkoff precompensation (1 ps pulse, 1.1 ps SFG walkoff over 5 mm) | tau in {0, -0.55, +0.55, +-3} ps | eta_THG = 0.0274 / 0.0580 / 0.0058 / <6e-5 | Advancing 532 by half the walkoff DOUBLES eta; sign asymmetry confirms the frame/tau conventions; anchor for the step-3 tau optimization |
 | 2026-08-08 | Adversarial review of the cascade module (multi-perspective, mutation-tested) | Mutation harness via sys.modules injection, repo untouched | CONFIRMED x3: (1) operating-point comment said 340 MW/cm2, actual 533 (n dropped in mental arithmetic — comment fixed, constant untouched); (2) end-to-end (1,2,3) photon invariant is algebraically energy/omega_1 — no independent photon-counting test existed; (3) dk1->dk2 copy-paste mutant in BOTH cascade functions survived the whole suite (gradient test passed vacuously with 0==0). REFUTED x2. Bonus: an independently derived degenerate SHG integrator from P(2w)=eps0*d*Ap^2 — matches our sqrt(2) formal-pair convention to 1e-14 in amplitude AND phase at 41% and 96% depletion | Fixes: comment corrected; stage-wise SFG Manley-Rowe test added (kills energy-conserving photon-miscount mutants, residual ~1e-14); dk2-selectivity test added (eta drops 4281x at sinc null, dk1/dk2 degeneracy broken); non-vacuity guard on all FD gradients. Degeneracy factor now confirmed in DEPLETED regime analytically, not just undepleted-vs-SNLO |
