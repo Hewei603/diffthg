@@ -1,0 +1,44 @@
+{
+  "_what": "Gate-2 layer 3 literature benchmark: Yb:YAG 1030/515/343 nm LBO chain",
+  "_source": "arXiv:2508.02395 (10-J-class, 10 Hz Yb:YAG; LBO SHG+THG), parameters extracted 2026-08-09 from the HTML version",
+  "experiment": {
+    "fundamental": {"wavelength_nm": 1030, "pulse_fwhm_ns": 7.9, "rep_rate_Hz": 10},
+    "shg_crystal": {
+      "process": "Type I (o+o->e), XY plane", "cut_theta_deg": 90, "cut_phi_deg": 11.6,
+      "length_mm": 20, "aperture_mm": [30, 30], "temperature_C": 35,
+      "beam_fwhm_mm": [22.1, 20.2], "energy_J": 7.1
+    },
+    "thg_crystal": {
+      "process": "Type II (o+e->o), YZ plane", "cut_theta_deg": 42.4, "cut_phi_deg": 90,
+      "length_mm": 20, "aperture_mm": [30, 30], "temperature_C": 35,
+      "beam_fwhm_mm": [19.4, 18.8], "energy_J": 6.1, "mix_ratio_sh_to_fund": "2:1.5"
+    },
+    "measured": {
+      "eta_shg": 0.75, "eta_thg": 0.56,
+      "shg_ang_accept_fwhm_mrad": 1.33, "shg_ang_accept_sim_mrad": 1.31,
+      "shg_temp_accept_fwhm_K": 2.61, "shg_temp_accept_sim_K": 2.3,
+      "thg_ang_accept_fwhm_mrad": 1.19, "thg_ang_accept_sim_mrad": 1.29,
+      "thg_temp_accept_fwhm_K": 1.35, "thg_temp_accept_sim_K": 1.55,
+      "_sim_tool": "mlSNLO 2D-mix-LP (their simulation, includes spatial profiles + ns pulses)",
+      "_accept_measured_at": "6.7 J (SHG) / 4.7 J (THG) fundamental -- i.e. in DEEP depletion"
+    }
+  },
+  "diffthg_2026_08_09": {
+    "_method": "plane-wave small-signal sinc^2 FWHM = (2pi full width)/1.12873 from tolerance.py (jax.grad of Delta_k at the 1030-chain PM point, T = 308.15 K, L = 20 mm); machinery oracle-validated at the 1064 chain to <2% (17 QMIX numbers)",
+    "shg_pm_phi_deg": 13.30,
+    "thg_pm_theta_deg": 50.93,
+    "shg_ang_accept_fwhm_mrad": 1.784,
+    "shg_temp_accept_fwhm_K": 3.159,
+    "thg_ang_accept_fwhm_mrad": 1.526,
+    "thg_temp_accept_fwhm_K": 1.606,
+    "shg_walkoff_515e_mrad": 7.96,
+    "thg_walkoff_515e_mrad": 9.25,
+    "comparison": {
+      "absolute": "ours 19-34% wider than experiment across all four acceptances",
+      "ratios": "SHG/THG angular: exp 1.118 vs ours 1.169 (+4.6%); SHG/THG temperature: exp 1.933 vs ours 1.967 (+1.7%)",
+      "_direction_explained": "Acceptances were measured in deep depletion with large structured beams and compared by the authors against a 2D simulation including those effects; our numbers are plane-wave small-signal derivatives. The near-exact match of the SHG/THG RATIOS (common systematics cancel) shows the dispersion derivatives are right; the common ~25% narrowing is the depletion/spatial-averaging physics outside the plane-wave small-signal model.  Layer-3 bar ('order of magnitude and trends, direction of deviations explained') met."
+    },
+    "_open_question": "The paper quotes the THG crystal cut as theta = 42.4 deg -- which is the 1064-chain PM angle (QMIX/our value 42.2) -- while our 1030-chain Type II PM solves to 50.9 deg at 35 C, an 8.5-deg gap that angle/temperature tuning cannot bridge. Possibly a cut-spec vs operating-angle wording issue in the paper. The acceptance comparison is insensitive to this: |dDk/dtheta| differs by only ~2% between 42.4 and 50.9 deg.  TODO: one QMIX run at the 1030 chain (red1=1030, red2=515, blue=0, YZ plane) would settle where SNLO itself puts the angle, and supply d_eff for the efficiency reproduction.",
+    "_efficiency_todo": "Reproducing eta_SHG = 75% / eta_THG = 56% needs d_eff for the 1030 chain (QMIX readout pending) plus spatial-temporal averaging over the measured Gaussian beam/pulse (peak I0 of the SHG shot = 0.167 GW/cm2). Planned as a tier-B + beam-average calculation; not part of the acceptance tests."
+  }
+}
