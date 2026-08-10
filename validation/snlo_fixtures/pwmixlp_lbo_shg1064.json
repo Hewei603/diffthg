@@ -22,7 +22,7 @@
   ],
 
   "_automation_note": [
-    "The nine scan points were driven by a UI Automation script rather than manual clicks。三条使其可靠的关键：",
+    "The nine scan points were entered by a UI Automation script rather than by hand. Three things make that reliable:",
     "1) 输入框改值用 EM_SETSEL + WM_CHAR 直接发给控件 hwnd，绕开中文输入法。",
     "   实测 SendKeys 会被 IME 截获：向功率框发 '1.0E3' 得到 '1.0の'。",
     "2) Apx_Button 不支持 UIA Invoke 模式，只能真实鼠标点击；点击前用 WindowFromPoint",
