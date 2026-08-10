@@ -49,5 +49,7 @@ TPE baseline).
 
 Field convention E = A·exp(i(kz−ωt)) + c.c., I = 2nε₀c|A|²; Δk = k₃−k₁−k₂;
 coupled equations carry κ_j = 2ω_j d_eff/(n_j c) with the community
-d_eff = χ⁽²⁾/2 (locked against SNLO absolute numbers). See `CLAUDE.md` for
-the full physics conventions and `notebook_log.md` for the validation log.
+d_eff = χ⁽²⁾/2 (locked against SNLO absolute numbers). See
+[`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) for the full physics
+conventions, the validation policy, and the acceptance gates, and
+`notebook_log.md` for the run-by-run validation log.

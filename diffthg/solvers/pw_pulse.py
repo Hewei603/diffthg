@@ -1,6 +1,7 @@
 """Tier-B solver: plane-wave short-pulse three-wave mixing, Strang split-step Fourier.
 
-Continuous model (conventions per CLAUDE.md, carrier E_j = A_j exp(i(k_j z - w_j t)) + c.c.):
+Continuous model (conventions per docs/CONVENTIONS.md,
+carrier E_j = A_j exp(i(k_j z - w_j t)) + c.c.):
 
     dA_j/dz = [linear dispersion] + [nonlinear coupling (same as tier-A pw_cw)]
 

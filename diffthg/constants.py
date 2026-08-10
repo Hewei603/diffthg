@@ -22,7 +22,7 @@ TWO_PI = 2.0 * math.pi
 
 def intensity_to_field(intensity, n):
     """|A| [V/m] from intensity I [W/m^2]: I = 2 n eps0 c |A|^2 (field convention
-    per CLAUDE.md)."""
+    per docs/CONVENTIONS.md)."""
     return (intensity / (2.0 * n * EPSILON_0 * C_LIGHT)) ** 0.5
 
 

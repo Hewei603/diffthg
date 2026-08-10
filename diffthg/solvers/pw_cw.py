@@ -1,6 +1,6 @@
 """Tier-A solver: plane-wave long-pulse (CW limit) three-wave ODE, RK4 + lax.scan.
 
-Continuous equations (conventions per CLAUDE.md, omega3 = omega1 + omega2,
+Continuous equations (conventions per docs/CONVENTIONS.md, omega3 = omega1 + omega2,
 Delta_k = k3 - k1 - k2):
 
     dA1/dz = i * kappa1 * A3 * conj(A2) * exp(+i Dk z)
