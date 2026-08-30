@@ -13,7 +13,7 @@ that verify against central differences to <1e-6.
 (GVM+GDD) solvers, SHG→SFG cascade, absolute-number benchmarks against SNLO v80
 (efficiency to ≤0.04% over η = 1e-4…0.94, z-resolved profiles to ≤1e-4),
 literature benchmark (arXiv:2508.02395), gradient-based inverse-design demos,
-and autodiff tolerance maps. 110+ tests. Packaging and paper in progress.
+and autodiff tolerance maps. 110+ tests. 
 
 ## Layout
 
